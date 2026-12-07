@@ -2,6 +2,7 @@ import re
 import shutil
 import tempfile
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -26,7 +27,7 @@ class LiveStreamManager:
         self._command_builder = command_builder
         self._max_concurrent_streams = max_concurrent_streams
         self._output_root = output_root or Path(tempfile.gettempdir()) / "eyesecure-live"
-        self._processes: dict[uuid.UUID, tuple[Popen, datetime, Path]] = {}
+        self._processes: dict[uuid.UUID, tuple[Popen, datetime, Path, float]] = {}
         self._lock = threading.RLock()
 
     def is_live(self, camera_id: uuid.UUID) -> bool:
@@ -78,7 +79,12 @@ class LiveStreamManager:
                 raise
 
             started_at = datetime.now(UTC)
-            self._processes[camera.id] = (process, started_at, output_directory)
+            self._processes[camera.id] = (
+                process,
+                started_at,
+                output_directory,
+                time.monotonic(),
+            )
 
             return {
                 "camera_id": str(camera.id),
@@ -142,7 +148,13 @@ class LiveStreamManager:
                     "started_at": None,
                 }
 
-            process, started_at, output_directory = entry
+            process, started_at, output_directory, _ = entry
+            self._processes[camera_id] = (
+                process,
+                started_at,
+                output_directory,
+                time.monotonic(),
+            )
             if process.poll() is not None:
                 self._cleanup_locked(camera_id)
                 return {
@@ -168,6 +180,9 @@ class LiveStreamManager:
                     self._cleanup_locked(camera_id)
                 return None
 
+            self._processes[camera_id] = (
+                entry[0], entry[1], entry[2], time.monotonic()
+            )
             playlist_path = entry[2] / "index.m3u8"
             return playlist_path if playlist_path.is_file() else None
 
@@ -182,6 +197,9 @@ class LiveStreamManager:
                     self._cleanup_locked(camera_id)
                 return None
 
+            self._processes[camera_id] = (
+                entry[0], entry[1], entry[2], time.monotonic()
+            )
             segment_path = (entry[2] / filename).resolve()
             try:
                 segment_path.relative_to(entry[2].resolve())
@@ -189,6 +207,18 @@ class LiveStreamManager:
                 return None
 
             return segment_path if segment_path.is_file() else None
+
+    def stop_idle_streams(self, idle_timeout_seconds: int = 90) -> None:
+        cutoff = time.monotonic() - idle_timeout_seconds
+        with self._lock:
+            idle_camera_ids = [
+                camera_id
+                for camera_id, (process, _, _, last_access) in self._processes.items()
+                if process.poll() is None and last_access < cutoff
+            ]
+
+        for camera_id in idle_camera_ids:
+            self.stop(camera_id)
 
     def _cleanup_locked(self, camera_id: uuid.UUID) -> None:
         entry = self._processes.pop(camera_id, None)
