@@ -1,8 +1,8 @@
 import uuid
 from datetime import UTC, datetime
 
-from app.models.camera_permission import CameraPermission
 from app.models.camera import Camera
+from app.models.camera_permission import CameraPermission
 from app.models.recording import Recording
 
 
