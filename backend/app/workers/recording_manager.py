@@ -19,9 +19,13 @@ class RecordingManager:
         self,
         session_factory: sessionmaker | None = None,
         popen_factory: Callable = Popen,
+        max_concurrent_recordings: int = 4,
     ):
         self._session_factory = session_factory
+        if max_concurrent_recordings < 1:
+            raise ValueError("The recording process limit must be at least one.")
         self._popen_factory = popen_factory
+        self._max_concurrent_recordings = max_concurrent_recordings
         self._processes: dict[uuid.UUID, tuple[Popen, uuid.UUID, float]] = {}
         self._monitor_threads: dict[uuid.UUID, threading.Thread] = {}
         self._lock = threading.RLock()
@@ -54,6 +58,13 @@ class RecordingManager:
             if existing and existing[0].poll() is None:
                 raise ValueError("This camera is already recording.")
             self._processes.pop(camera.id, None)
+            active_count = sum(
+                1 for process, _, _ in self._processes.values() if process.poll() is None
+            )
+            if active_count >= self._max_concurrent_recordings:
+                raise ValueError(
+                    f"The maximum of {self._max_concurrent_recordings} concurrent recordings has been reached."
+                )
 
             if not camera.is_active:
                 raise ValueError("This camera is inactive.")
@@ -162,7 +173,10 @@ class RecordingManager:
         return_code = process.wait()
         ended = datetime.now(UTC)
         duration = max(0, int(time.monotonic() - started))
-        file_size = output_path.stat().st_size if output_path.is_file() else 0
+        try:
+            file_size = output_path.stat().st_size if output_path.is_file() else 0
+        except OSError:
+            file_size = 0
 
         try:
             with self._session_factory() as db:
