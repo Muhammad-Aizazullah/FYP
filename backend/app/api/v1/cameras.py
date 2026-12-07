@@ -231,7 +231,9 @@ def delete_camera(
     if not recording_manager.begin_camera_deletion(camera_id):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="The camera is already being deleted or its recording could not be stopped safely.",
+            detail=(
+                "The camera is already being deleted or its recording could not be stopped safely."
+            ),
         )
 
     try:
