@@ -1,6 +1,6 @@
+import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
-import uuid
 
 from app.models.camera import Camera
 from app.models.recording import Recording
