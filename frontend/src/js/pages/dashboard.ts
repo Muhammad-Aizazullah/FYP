@@ -173,6 +173,16 @@ function renderSummary(data: DashboardSummary): string {
       </section>
     </div>
 
+    <section class="panel dashboard-shortcuts">
+      <div class="panel-heading"><div><span class="eyebrow">WORKSPACE</span><h2>Quick access</h2></div></div>
+      <div class="dashboard-shortcut-grid">
+        <a href="#monitoring"><strong>Live monitoring</strong><span>View accessible camera feeds</span></a>
+        <a href="#recordings"><strong>Recording archive</strong><span>Search and review stored footage</span></a>
+        <a href="#incidents"><strong>Active incidents</strong><span>Review current system events</span></a>
+        <a href="#storage"><strong>Storage management</strong><span>Review capacity and retention</span></a>
+      </div>
+    </section>
+
     <div class="dashboard-footer"><span>Data refreshed ${escapeHtml(updatedAt)}</span><span>Values are sourced from the EyeSecure backend.</span></div>
   `;
 }
