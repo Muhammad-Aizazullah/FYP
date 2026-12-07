@@ -103,7 +103,7 @@ def build_live_stream_command(
         "-y",
     ]
 
-    if stream_url.lower().startswith("rtsp://"):
+    if stream_url.lower().startswith(("rtsp://", "rtsps://")):
         command.extend(["-rtsp_transport", "tcp"])
 
     command.extend(
