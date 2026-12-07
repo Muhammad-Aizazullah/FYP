@@ -116,7 +116,6 @@ def test_recording_manager_starts_and_stops_recording(monkeypatch, tmp_path):
     engine.dispose()
 
 
-
 def test_recording_manager_enforces_four_concurrent_processes(monkeypatch, tmp_path):
     engine = create_engine(
         "sqlite+pysqlite://",
@@ -155,7 +154,7 @@ def test_recording_manager_enforces_four_concurrent_processes(monkeypatch, tmp_p
             Path(command[-1]).write_bytes(b"video")
 
         def write(self, value):
-            assert value == b"q\\n"
+            assert value == b"q\n"
             self.returncode = 0
             self.finished.set()
 
