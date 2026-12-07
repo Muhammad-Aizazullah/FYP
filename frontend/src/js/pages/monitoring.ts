@@ -140,6 +140,11 @@ export async function renderMonitoring(
           button.textContent = "Connected";
           const stopButton = card.querySelector<HTMLButtonElement>("[data-stop]");
           if (stopButton) stopButton.disabled = false;
+          const liveState = card.querySelector<HTMLElement>(".monitor-live-state");
+          if (liveState) {
+            liveState.classList.add("is-live");
+            liveState.innerHTML = "<i></i>Live stream active";
+          }
         } catch (error) {
           showCardError(target, cameraId, error);
           button.disabled = false;
