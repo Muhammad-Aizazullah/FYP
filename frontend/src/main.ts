@@ -52,7 +52,7 @@ async function boot(): Promise<void> {
   if (path === "/reset-password") {
     const token = new URLSearchParams(window.location.search).get("token");
     if (!token) {
-      renderForgotPassword(app);
+      renderForgotPassword(root);
       return;
     }
     renderResetPassword(root, token);
