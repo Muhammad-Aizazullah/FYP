@@ -191,6 +191,16 @@ def test_recording_manager_enforces_four_concurrent_processes(monkeypatch, tmp_p
             manager.start(db.get(Camera, camera_ids[4]))
 
     assert len(manager.active_recordings()) == 4
+
+    assert manager.begin_camera_deletion(camera_ids[0]) is True
+    with sessions() as db:
+        with pytest.raises(ValueError, match="being deleted"):
+            manager.start(db.get(Camera, camera_ids[0]))
+
+        manager.end_camera_deletion(camera_ids[0])
+        manager.start(db.get(Camera, camera_ids[0]))
+
+    assert len(manager.active_recordings()) == 4
     manager.stop_all()
 
     assert manager.active_recordings() == []
