@@ -85,3 +85,52 @@ def inspect_stream(stream_url: str, timeout_seconds: int = 12) -> dict:
         return {"available": False, "streams": []}
 
     return {"available": bool(streams), "streams": streams}
+
+
+def build_live_stream_command(
+    stream_url: str,
+    output_directory: Path,
+) -> list[str]:
+    playlist_path = output_directory / "index.m3u8"
+    segment_pattern = output_directory / "segment_%05d.ts"
+
+    command = [
+        get_ffmpeg_binary(),
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-nostats",
+        "-y",
+    ]
+
+    if stream_url.lower().startswith("rtsp://"):
+        command.extend(["-rtsp_transport", "tcp"])
+
+    command.extend(
+        [
+            "-i",
+            stream_url,
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-tune",
+            "zerolatency",
+            "-pix_fmt",
+            "yuv420p",
+            "-f",
+            "hls",
+            "-hls_time",
+            "2",
+            "-hls_list_size",
+            "6",
+            "-hls_flags",
+            "delete_segments+append_list+omit_endlist+independent_segments",
+            "-hls_segment_filename",
+            str(segment_pattern),
+            str(playlist_path),
+        ]
+    )
+
+    return command
