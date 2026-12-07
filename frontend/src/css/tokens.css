@@ -1,0 +1,64 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
+
+:root {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  color: #e8eef5;
+  background: #0b111a;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --bg: #0b111a;
+  --surface: #111b28;
+  --surface-raised: #152233;
+  --surface-hover: #1b2a3d;
+  --border: #263649;
+  --border-soft: #1e2c3d;
+  --text: #e8eef5;
+  --muted: #91a1b4;
+  --muted-strong: #b5c1ce;
+  --accent: #45b6a5;
+  --accent-hover: #58c8b7;
+  --accent-soft: rgba(69, 182, 165, 0.12);
+  --blue: #6f9fd2;
+  --amber: #d8a45b;
+  --red: #dc7777;
+  --green: #5dbb91;
+  --radius: 10px;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  color: #071512;
+  background: var(--accent);
+}
