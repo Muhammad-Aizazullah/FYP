@@ -5,7 +5,10 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_root_endpoint():
+def test_root_endpoint(tmp_path, monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "FRONTEND_DIST", tmp_path / "no-build")
     response = client.get("/")
 
     assert response.status_code == 200
