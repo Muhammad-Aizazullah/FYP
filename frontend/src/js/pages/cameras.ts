@@ -117,7 +117,7 @@ function renderCameraForm(): string {
       <div class="camera-form-grid">
         <label>Camera name<input name="name" minlength="2" maxlength="150" required placeholder="Inventory entrance" /></label>
         <label>Location<input name="location" maxlength="255" placeholder="Inventory room" /></label>
-        <label>Stream type<select name="stream_type"><option value="rtsp">RTSP</option><option value="rtsps">RTSPS</option><option value="http">HTTP</option><option value="https">HTTPS</option></select></label>
+        <label>Stream type<select name="stream_type"><option value="rtsp">RTSP</option><option value="rtsps">RTSPS</option><option value="mjpeg">MJPEG</option><option value="http">HTTP</option><option value="https">HTTPS</option></select></label>
         <label class="camera-url-field">Stream URL<input name="stream_url" required placeholder="rtsp://camera-address/stream" /></label>
         <label class="camera-description-field">Description<input name="description" maxlength="2000" placeholder="Camera coverage details" /></label>
       </div>
