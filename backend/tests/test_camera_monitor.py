@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 import app.workers.camera_monitor as camera_monitor_module
 from app.models.camera import Camera
 from app.workers.camera_monitor import CameraMonitor
@@ -86,10 +88,6 @@ def test_camera_monitor_requires_two_failures_before_offline(
 def test_camera_monitor_does_not_restore_deleted_camera_state(
     test_environment,
 ):
-    from app.models.camera import Camera
-    from app.workers.camera_monitor import CameraMonitor
-    from uuid import uuid4
-
     with test_environment["session_factory"]() as db:
         camera = Camera(
             name="Deleted Camera",
