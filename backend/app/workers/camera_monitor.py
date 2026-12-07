@@ -58,6 +58,10 @@ class CameraMonitor:
         with self._lock:
             self._states.clear()
 
+    def forget_camera(self, camera_id: uuid.UUID) -> None:
+        with self._lock:
+            self._states.pop(camera_id, None)
+
     def get_status(self, camera_id: uuid.UUID) -> dict:
         with self._lock:
             state = self._states.get(camera_id)
