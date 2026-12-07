@@ -114,10 +114,13 @@ def mark_all_as_read(
 ):
     validate_csrf(request)
 
-    mark_all_notifications_as_read(
+    updated_count = mark_all_notifications_as_read(
         db=db,
         user_id=current_user.id,
     )
     db.commit()
 
-    return {"message": "All notifications marked as read."}
+    return {
+        "message": "All notifications marked as read.",
+        "updated_count": updated_count,
+    }
