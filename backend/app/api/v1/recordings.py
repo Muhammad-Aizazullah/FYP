@@ -225,10 +225,10 @@ def delete_recording(
             status_code=409,
             detail="An active recording cannot be deleted.",
         )
-    if recording.index_status == "processing":
+    if recording.index_status == "processing" or recording.detection_status == "processing":
         raise HTTPException(
             status_code=409,
-            detail="This recording is currently being indexed. Try deleting it again later.",
+            detail="This recording is being processed by an AI worker. Try deleting it again later.",
         )
 
     try:
