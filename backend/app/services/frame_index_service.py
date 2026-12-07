@@ -3,7 +3,6 @@ import shutil
 import subprocess
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
 from sqlalchemy import delete
 from sqlalchemy.orm import sessionmaker
@@ -32,11 +31,11 @@ def index_recording(
             return 0
         file_path = validate_storage_file_path(recording.file_path)
         if recording.status != "completed" or not file_path.is_file():
-            raise ValueError("Only completed recordings with an available media file can be indexed.")
+            raise ValueError(
+                "Only completed recordings with an available media file can be indexed."
+            )
 
         duration_seconds = max(1, recording.duration_seconds)
-        camera_id = recording.camera_id
-        camera_name = recording.camera_name_snapshot
 
     settings = get_settings()
     interval = max(
