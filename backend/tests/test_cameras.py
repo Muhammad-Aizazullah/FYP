@@ -351,6 +351,7 @@ _csrf_tokens = {}
 def get_csrf_token(client):
     return _csrf_tokens[id(client)]
 
+
 def test_manager_can_delete_camera_and_preserve_recordings(
     test_environment,
     tmp_path,
@@ -372,6 +373,8 @@ def test_manager_can_delete_camera_and_preserve_recordings(
         recording = Recording(
             camera_id=camera_id,
             camera_name_snapshot="Historical Camera",
+            camera_location_snapshot="Inventory Room",
+            camera_description_snapshot="Main inventory camera",
             file_name=media.name,
             file_path=str(media),
             status="completed",
@@ -444,6 +447,7 @@ def test_manager_can_delete_camera_and_remove_recordings(
     assert not media.exists()
     with test_environment["session_factory"]() as db:
         assert db.get(Recording, recording_id) is None
+
 
 def test_camera_rejects_stream_type_url_mismatch(test_environment):
     client = test_environment["client"]
