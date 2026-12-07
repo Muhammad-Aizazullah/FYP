@@ -11,6 +11,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.camera_health import router as camera_health_router
 from app.api.v1.cameras import router as cameras_router
 from app.api.v1.dashboard import router as dashboard_router
+from app.api.v1.detections import router as detections_router
 from app.api.v1.incidents import router as incidents_router
 from app.api.v1.live_streams import router as live_streams_router
 from app.api.v1.notifications import router as notifications_router
@@ -25,6 +26,7 @@ from app.services.recovery_service import recover_interrupted_recordings
 from app.services.storage_service import get_storage_path
 from app.workers.camera_monitor import camera_monitor
 from app.workers.live_stream_manager import live_stream_manager
+from app.workers.detection_worker import detection_worker
 from app.workers.recording_index_worker import recording_index_worker
 from app.workers.recording_manager import recording_manager
 from app.workers.retention_worker import retention_worker
@@ -41,6 +43,7 @@ async def lifespan(_app: FastAPI):
     retention_worker.configure(SessionLocal)
     storage_monitor.configure(SessionLocal)
     recording_index_worker.configure(SessionLocal)
+    detection_worker.configure(SessionLocal)
     recording_index_worker.configure(SessionLocal)
 
     with SessionLocal() as db:
@@ -50,6 +53,7 @@ async def lifespan(_app: FastAPI):
     retention_worker.start()
     storage_monitor.start()
     recording_index_worker.start()
+    detection_worker.start()
     recording_index_worker.start()
 
     try:
@@ -58,6 +62,7 @@ async def lifespan(_app: FastAPI):
         camera_monitor.stop()
         storage_monitor.stop()
         retention_worker.stop()
+        detection_worker.stop()
         recording_index_worker.stop()
         recording_index_worker.stop()
         recording_manager.stop_all()
@@ -85,6 +90,7 @@ app.include_router(camera_health_router)
 app.include_router(live_streams_router)
 app.include_router(recordings_router)
 app.include_router(search_router)
+app.include_router(detections_router)
 app.include_router(storage_router)
 app.include_router(system_settings_router)
 app.include_router(notifications_router)
