@@ -134,7 +134,7 @@ def health_check():
 
 @app.get("/{full_path:path}")
 def frontend_fallback(full_path: str):
-    if full_path.startswith("api/") or full_path.startswith("health"):
+    if full_path == "api" or full_path.startswith("api/") or full_path.startswith("health"):
         raise HTTPException(status_code=404, detail="Not found.")
 
     index_file = FRONTEND_DIST / "index.html"
