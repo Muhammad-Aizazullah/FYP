@@ -53,7 +53,7 @@ class LiveStreamManager:
 
             active_count = sum(
                 process.poll() is None
-                for process, _, _ in self._processes.values()
+                for process, _, _, _ in self._processes.values()
             )
             if active_count >= self._max_concurrent_streams:
                 raise ValueError(
