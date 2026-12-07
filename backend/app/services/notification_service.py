@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.camera_permission import CameraPermission
@@ -147,18 +147,16 @@ def mark_all_notifications_as_read(
     db: Session,
     user_id: UUID,
 ) -> int:
-    notifications = db.scalars(
-        select(Notification).where(
+    result = db.execute(
+        update(Notification)
+        .where(
             Notification.user_id == user_id,
             Notification.is_read.is_(False),
         )
-    ).all()
-
-    read_at = datetime.now(UTC)
-
-    for notification in notifications:
-        notification.is_read = True
-        notification.read_at = read_at
-
+        .values(
+            is_read=True,
+            read_at=datetime.now(UTC),
+        )
+    )
     db.flush()
-    return len(notifications)
+    return int(result.rowcount or 0)

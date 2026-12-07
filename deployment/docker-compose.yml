@@ -1,0 +1,65 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: eyesecure
+      POSTGRES_USER: eyesecure
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eyesecure -d eyesecure"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    image: eyesecure-backend:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_NAME: EyeSecure
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?Set APP_SECRET_KEY in the root .env file}
+      DATABASE_URL: postgresql+psycopg://eyesecure:${POSTGRES_PASSWORD}@db:5432/eyesecure
+      SESSION_COOKIE_SECURE: "true"
+      SESSION_COOKIE_SAMESITE: lax
+      SESSION_MAX_AGE: ${SESSION_MAX_AGE:-28800}
+      STORAGE_PATH: /var/lib/eyesecure
+      MAX_STORAGE_GB: ${MAX_STORAGE_GB:-100}
+      STORAGE_RESERVE_GB: ${STORAGE_RESERVE_GB:-5}
+      RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-14}
+      FFMPEG_BINARY: ffmpeg
+      FFPROBE_BINARY: ffprobe
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN to the HTTPS frontend origin}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+    volumes:
+      - recording_data:/var/lib/eyesecure
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=5)"
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 45s
+
+volumes:
+  postgres_data:
+  recording_data:

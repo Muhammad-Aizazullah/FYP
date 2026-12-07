@@ -33,7 +33,7 @@ def build_recording_command(stream_url: str, output_path: Path) -> list[str]:
         "-nostats",
         "-y",
     ]
-    if stream_url.lower().startswith("rtsp://"):
+    if stream_url.lower().startswith(("rtsp://", "rtsps://")):
         command.extend(["-rtsp_transport", "tcp"])
     command.extend(
         [
@@ -48,6 +48,91 @@ def build_recording_command(stream_url: str, output_path: Path) -> list[str]:
             str(output_path),
         ]
     )
+    return command
+
+
+def inspect_stream(stream_url: str, timeout_seconds: int = 12) -> dict:
+    command = [
+        get_ffprobe_binary(),
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type,codec_name,width,height",
+        "-of",
+        "json",
+    ]
+    if stream_url.lower().startswith(("rtsp://", "rtsps://")):
+        command.extend(["-rtsp_transport", "tcp"])
+    command.append(stream_url)
+
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {"available": False, "streams": []}
+
+    if result.returncode != 0:
+        return {"available": False, "streams": []}
+
+    try:
+        streams = json.loads(result.stdout).get("streams", [])
+    except ValueError:
+        return {"available": False, "streams": []}
+
+    return {"available": bool(streams), "streams": streams}
+
+
+def build_live_stream_command(
+    stream_url: str,
+    output_directory: Path,
+) -> list[str]:
+    playlist_path = output_directory / "index.m3u8"
+    segment_pattern = output_directory / "segment_%05d.ts"
+
+    command = [
+        get_ffmpeg_binary(),
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-nostats",
+        "-y",
+    ]
+
+    if stream_url.lower().startswith(("rtsp://", "rtsps://")):
+        command.extend(["-rtsp_transport", "tcp"])
+
+    command.extend(
+        [
+            "-i",
+            stream_url,
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-tune",
+            "zerolatency",
+            "-pix_fmt",
+            "yuv420p",
+            "-f",
+            "hls",
+            "-hls_time",
+            "2",
+            "-hls_list_size",
+            "6",
+            "-hls_flags",
+            "delete_segments+append_list+omit_endlist+independent_segments",
+            "-hls_segment_filename",
+            str(segment_pattern),
+            str(playlist_path),
+        ]
+    )
+
     return command
 
 
@@ -108,39 +193,3 @@ def validate_recording_file(file_path: Path, timeout_seconds: int = 15) -> bool:
             continue
 
     return False
-
-
-def inspect_stream(stream_url: str, timeout_seconds: int = 12) -> dict:
-    command = [
-        get_ffprobe_binary(),
-        "-v",
-        "error",
-        "-show_entries",
-        "stream=codec_type,codec_name,width,height",
-        "-of",
-        "json",
-    ]
-    if stream_url.lower().startswith("rtsp://"):
-        command.extend(["-rtsp_transport", "tcp"])
-    command.append(stream_url)
-
-    try:
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=timeout_seconds,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        return {"available": False, "streams": []}
-
-    if result.returncode != 0:
-        return {"available": False, "streams": []}
-
-    try:
-        streams = json.loads(result.stdout).get("streams", [])
-    except ValueError:
-        return {"available": False, "streams": []}
-
-    return {"available": bool(streams), "streams": streams}

@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.models.camera import Camera
 from app.services.stream_service import inspect_stream
+from app.workers.live_stream_manager import live_stream_manager
 from app.workers.recording_manager import recording_manager
 
 
@@ -26,7 +27,6 @@ class CameraMonitor:
         self._interval_seconds = interval_seconds
         self._failure_threshold = failure_threshold
         self._states: dict[uuid.UUID, dict] = {}
-        self._deleted_camera_ids: set[uuid.UUID] = set()
         self._lock = threading.RLock()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -58,12 +58,10 @@ class CameraMonitor:
     def reset(self) -> None:
         with self._lock:
             self._states.clear()
-            self._deleted_camera_ids.clear()
 
     def clear_camera(self, camera_id: uuid.UUID) -> None:
         with self._lock:
             self._states.pop(camera_id, None)
-            self._deleted_camera_ids.add(camera_id)
 
     def get_status(self, camera_id: uuid.UUID) -> dict:
         with self._lock:
@@ -91,6 +89,12 @@ class CameraMonitor:
             cameras = list(db.scalars(select(Camera)).all())
             camera_data = [(camera.id, camera.stream_url, camera.is_active) for camera in cameras]
 
+        current_camera_ids = {item[0] for item in camera_data}
+        with self._lock:
+            stale_camera_ids = set(self._states) - current_camera_ids
+            for camera_id in stale_camera_ids:
+                self._states.pop(camera_id, None)
+
         active_cameras = [item for item in camera_data if item[2]]
         with ThreadPoolExecutor(max_workers=4) as executor:
             probe_results = dict(
@@ -102,10 +106,6 @@ class CameraMonitor:
             )
 
         for camera_id, _, is_active in camera_data:
-            with self._lock:
-                if camera_id in self._deleted_camera_ids:
-                    continue
-
             checked_at = datetime.now(UTC)
 
             if not is_active:
@@ -121,6 +121,8 @@ class CameraMonitor:
 
                 if recording_manager.is_recording(camera_id):
                     recording_manager.stop(camera_id)
+                if live_stream_manager.is_live(camera_id):
+                    live_stream_manager.stop(camera_id)
 
                 continue
 
@@ -151,8 +153,13 @@ class CameraMonitor:
                     "stream_count": stream_count,
                 }
 
-            if should_stop_recording and recording_manager.is_recording(camera_id):
-                recording_manager.stop(camera_id)
+            if should_stop_recording:
+                if recording_manager.is_recording(camera_id):
+                    recording_manager.stop(camera_id)
+                if live_stream_manager.is_live(camera_id):
+                    live_stream_manager.stop(camera_id)
+
+        live_stream_manager.stop_idle_streams()
 
     def _probe_camera(self, camera_data: tuple) -> tuple[bool, int]:
         _, stream_url, _ = camera_data

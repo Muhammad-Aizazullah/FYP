@@ -131,3 +131,68 @@ def test_cleanup_removes_expired_recordings_but_keeps_active(
     finally:
         Base.metadata.drop_all(engine)
         engine.dispose()
+
+
+def test_retention_restores_files_when_database_commit_fails(
+    tmp_path,
+    monkeypatch,
+):
+    settings = SimpleNamespace(
+        storage_path=str(tmp_path),
+        max_storage_gb=100,
+        storage_reserve_gb=5,
+        recording_retention_days=14,
+    )
+
+    monkeypatch.setattr(retention_service, "get_settings", lambda: settings)
+    monkeypatch.setattr(storage_service, "get_settings", lambda: settings)
+
+    engine = create_engine(
+        "sqlite+pysqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+
+    recording_file = tmp_path / "expired.mp4"
+    recording_file.write_bytes(b"important-recording")
+    old_time = datetime.now(UTC) - timedelta(days=20)
+
+    try:
+        with Session(engine) as db:
+            recording = Recording(
+                camera_id=None,
+                camera_name_snapshot="Retention Camera",
+                file_name="expired.mp4",
+                file_path=str(recording_file),
+                status="completed",
+                started_at=old_time,
+                duration_seconds=60,
+                file_size_bytes=19,
+            )
+            db.add(recording)
+            db.commit()
+            recording_id = recording.id
+
+        def fail_commit(_self):
+            raise RuntimeError("Database commit failed")
+
+        monkeypatch.setattr(Session, "commit", fail_commit)
+
+        with Session(engine) as db:
+            try:
+                retention_service.cleanup_expired_recordings(db)
+            except RuntimeError as exc:
+                assert str(exc) == "Database commit failed"
+            else:
+                raise AssertionError("Cleanup should propagate database commit failures.")
+
+        assert recording_file.read_bytes() == b"important-recording"
+
+        monkeypatch.undo()
+
+        with Session(engine) as db:
+            assert db.get(Recording, recording_id) is not None
+    finally:
+        Base.metadata.drop_all(engine)
+        engine.dispose()

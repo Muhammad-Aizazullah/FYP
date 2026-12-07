@@ -28,6 +28,7 @@ from app.services.camera_service import (
 )
 from app.services.storage_service import validate_storage_file_path
 from app.workers.camera_monitor import camera_monitor
+from app.workers.live_stream_manager import live_stream_manager
 from app.workers.recording_manager import recording_manager
 
 router = APIRouter(prefix="/api/cameras", tags=["Camera Management"])
@@ -126,6 +127,18 @@ def update_camera(
         )
 
     changes = payload.model_dump(exclude_unset=True)
+
+    if changes.get("is_active") is False:
+        if live_stream_manager.is_live(camera_id) and not live_stream_manager.stop(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The live stream could not be stopped safely. Camera was not updated.",
+            )
+        if recording_manager.is_recording(camera_id) and not recording_manager.stop(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The active recording could not be stopped safely. Camera was not updated.",
+            )
 
     for field, value in changes.items():
         setattr(camera, field, value)
@@ -228,68 +241,74 @@ def delete_camera(
             detail="Camera not found.",
         )
 
-    if not recording_manager.begin_camera_deletion(camera_id):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                "The camera is already being deleted or its recording could not be stopped safely."
-            ),
-        )
+    if live_stream_manager.is_live(camera_id):
+        live_stream_manager.stop(camera_id)
+        if live_stream_manager.is_live(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The live stream could not be stopped safely. Camera was not deleted.",
+            )
 
-    try:
-        recordings = list(
-            db.scalars(select(Recording).where(Recording.camera_id == camera_id)).all()
-        )
-        staged_files = []
+    if recording_manager.is_recording(camera_id):
+        recording_manager.stop(camera_id)
+        if recording_manager.is_recording(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The active recording could not be stopped safely. Camera was not deleted.",
+            )
 
-        if not payload.preserve_recordings:
-            try:
-                for recording in recordings:
-                    try:
-                        file_path = validate_storage_file_path(recording.file_path)
-                    except ValueError:
-                        raise HTTPException(
-                            status_code=status.HTTP_409_CONFLICT,
-                            detail="A recording path is outside the configured storage directory.",
-                        ) from None
+    recordings = list(
+        db.scalars(select(Recording).where(Recording.camera_id == camera_id)).all()
+    )
+    staged_files = []
 
-                    if file_path.is_file():
-                        staged_path = file_path.with_name(
-                            f".{file_path.name}.deleting-{uuid.uuid4().hex}"
-                        )
-                        file_path.replace(staged_path)
-                        staged_files.append((file_path, staged_path))
-
-                for recording in recordings:
-                    db.delete(recording)
-
-                db.delete(camera)
-                db.commit()
-            except Exception:
-                db.rollback()
-                for original_path, staged_path in reversed(staged_files):
-                    if staged_path.exists():
-                        staged_path.replace(original_path)
-                raise
-
-            for _, staged_path in staged_files:
-                try:
-                    staged_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
-        else:
+    if not payload.preserve_recordings:
+        try:
             for recording in recordings:
-                if not recording.camera_name_snapshot:
-                    recording.camera_name_snapshot = camera.name
-                if recording.camera_location_snapshot is None:
-                    recording.camera_location_snapshot = camera.location
-                if recording.camera_description_snapshot is None:
-                    recording.camera_description_snapshot = camera.description
-                recording.camera_id = None
+                try:
+                    file_path = validate_storage_file_path(recording.file_path)
+                except ValueError:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="A recording path is outside the configured storage directory.",
+                    ) from None
+
+                if file_path.is_file():
+                    staged_path = file_path.with_name(
+                        f".{file_path.name}.deleting-{uuid.uuid4().hex}"
+                    )
+                    file_path.replace(staged_path)
+                    staged_files.append((file_path, staged_path))
+
+            for recording in recordings:
+                db.delete(recording)
+
             db.delete(camera)
             db.commit()
-    finally:
-        recording_manager.end_camera_deletion(camera_id)
+        except Exception:
+            db.rollback()
+            for original_path, staged_path in reversed(staged_files):
+                if staged_path.exists():
+                    staged_path.replace(original_path)
+            raise
+
+        for _, staged_path in staged_files:
+            try:
+                staged_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+    else:
+        for recording in recordings:
+            recording.camera_name_snapshot = recording.camera_name_snapshot or camera.name
+            recording.camera_location_snapshot = (
+                recording.camera_location_snapshot or camera.location
+            )
+            recording.camera_description_snapshot = (
+                recording.camera_description_snapshot or camera.description
+            )
+            recording.camera_id = None
+        db.delete(camera)
+        db.commit()
 
     camera_monitor.clear_camera(camera_id)
 
