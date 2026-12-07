@@ -1,7 +1,5 @@
 from datetime import UTC, datetime
 from pathlib import Path
-import uuid
-
 import numpy as np
 
 from app.models.recording import Recording
@@ -19,7 +17,6 @@ def test_index_recording_extracts_frames_and_persists_embeddings(
     media_file = storage_root / "recording.mp4"
     media_file.write_bytes(b"video")
 
-    user = test_environment["users"]["admin"]
     recording = Recording(
         camera_id=None,
         camera_name_snapshot="Historical Camera",
