@@ -28,6 +28,7 @@ class RecordingManager:
         self._max_concurrent_recordings = max_concurrent_recordings
         self._processes: dict[uuid.UUID, tuple[Popen, uuid.UUID, float]] = {}
         self._monitor_threads: dict[uuid.UUID, threading.Thread] = {}
+        self._deleting_cameras: set[uuid.UUID] = set()
         self._lock = threading.RLock()
 
     def configure(self, session_factory: sessionmaker) -> None:
@@ -49,11 +50,31 @@ class RecordingManager:
             entry = self._processes.get(camera_id)
             return bool(entry and entry[0].poll() is None)
 
+    def begin_camera_deletion(self, camera_id: uuid.UUID) -> bool:
+        with self._lock:
+            if camera_id in self._deleting_cameras:
+                return False
+            self._deleting_cameras.add(camera_id)
+            has_process_entry = camera_id in self._processes
+
+        if has_process_entry and not self.stop(camera_id):
+            self.end_camera_deletion(camera_id)
+            return False
+
+        return True
+
+    def end_camera_deletion(self, camera_id: uuid.UUID) -> None:
+        with self._lock:
+            self._deleting_cameras.discard(camera_id)
+
     def start(self, camera: Camera) -> Recording:
         if self._session_factory is None:
             raise RuntimeError("Recording manager has not been initialized.")
 
         with self._lock:
+            if camera.id in self._deleting_cameras:
+                raise ValueError("This camera is being deleted.")
+
             existing = self._processes.get(camera.id)
             if existing and existing[0].poll() is None:
                 raise ValueError("This camera is already recording.")
