@@ -1,5 +1,5 @@
-from datetime import UTC, datetime
 import uuid
+from datetime import UTC, datetime
 
 from app.models.recording import Recording
 from app.workers.recording_index_worker import RecordingIndexWorker
