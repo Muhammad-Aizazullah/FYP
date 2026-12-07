@@ -355,3 +355,18 @@ def test_recording_manager_keeps_failed_row_when_ffmpeg_cannot_start(
 
     Base.metadata.drop_all(engine)
     engine.dispose()
+
+
+
+def test_camera_deletion_lock_is_released_when_stop_raises(monkeypatch):
+    manager = RecordingManager()
+    camera_id = uuid4()
+    manager._processes[camera_id] = (None, uuid4(), 0.0)
+
+    def fail_stop(_):
+        raise OSError("process could not be stopped")
+
+    monkeypatch.setattr(manager, "stop", fail_stop)
+
+    assert manager.begin_camera_deletion(camera_id) is False
+    assert camera_id not in manager._deleting_cameras
