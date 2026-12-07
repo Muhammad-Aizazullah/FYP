@@ -1,7 +1,5 @@
 from datetime import UTC, datetime
 from pathlib import Path
-import uuid
-
 from app.models.detection_event import DetectionEvent
 from app.models.recording import Recording
 from app.services import detection_index_service
