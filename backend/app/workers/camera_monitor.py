@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.models.camera import Camera
 from app.services.stream_service import inspect_stream
+from app.workers.live_stream_manager import live_stream_manager
 from app.workers.recording_manager import recording_manager
 
 
@@ -114,6 +115,8 @@ class CameraMonitor:
 
                 if recording_manager.is_recording(camera_id):
                     recording_manager.stop(camera_id)
+                if live_stream_manager.is_live(camera_id):
+                    live_stream_manager.stop(camera_id)
 
                 continue
 
@@ -144,8 +147,13 @@ class CameraMonitor:
                     "stream_count": stream_count,
                 }
 
-            if should_stop_recording and recording_manager.is_recording(camera_id):
-                recording_manager.stop(camera_id)
+            if should_stop_recording:
+                if recording_manager.is_recording(camera_id):
+                    recording_manager.stop(camera_id)
+                if live_stream_manager.is_live(camera_id):
+                    live_stream_manager.stop(camera_id)
+
+        live_stream_manager.stop_idle_streams()
 
     def _probe_camera(self, camera_data: tuple) -> tuple[bool, int]:
         _, stream_url, _ = camera_data

@@ -31,7 +31,7 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 - Authentication, secure sessions, CSRF validation, and password policy
 - Password change and one-time password reset email flow
 - User invitations and account status management
-- Camera management, operator permissions, and camera health monitoring
+- Camera management, operator permissions, camera health monitoring, and authenticated HLS live streaming
 - Recording start/stop, archive, playback, and downloads
 - Storage quota, reserve capacity, retention cleanup, and recovery
 - Storage incidents, user notifications, and access-scoped incident visibility
@@ -41,7 +41,7 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 ### Frontend
 - Login, forgot password, reset password, and invitation acceptance
 - Dashboard with real backend statistics
-- Camera list, connection health, camera creation, and recording controls
+- Camera list, connection health, camera creation, recording controls, and HLS live monitoring
 - Recording archive with preview and download
 - Storage capacity and retention management with manual cleanup for managers
 - Notifications and active incidents
@@ -71,7 +71,7 @@ SMTP is used for production account invitations and password reset links. Config
 
 ## Verification
 
-GitHub Actions includes backend migration, Ruff, and pytest checks, plus frontend TypeScript and production build checks.
+GitHub Actions includes backend migration, Ruff, and pytest checks, plus frontend TypeScript and production build checks. Live stream process coordination is process-local, so production currently requires a single API worker.
 
 ## Security
 

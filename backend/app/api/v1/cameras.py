@@ -28,6 +28,7 @@ from app.services.camera_service import (
 )
 from app.services.storage_service import validate_storage_file_path
 from app.workers.camera_monitor import camera_monitor
+from app.workers.live_stream_manager import live_stream_manager
 from app.workers.recording_manager import recording_manager
 
 router = APIRouter(prefix="/api/cameras", tags=["Camera Management"])
@@ -126,6 +127,18 @@ def update_camera(
         )
 
     changes = payload.model_dump(exclude_unset=True)
+
+    if changes.get("is_active") is False:
+        if live_stream_manager.is_live(camera_id) and not live_stream_manager.stop(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The live stream could not be stopped safely. Camera was not updated.",
+            )
+        if recording_manager.is_recording(camera_id) and not recording_manager.stop(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The active recording could not be stopped safely. Camera was not updated.",
+            )
 
     for field, value in changes.items():
         setattr(camera, field, value)
@@ -227,6 +240,14 @@ def delete_camera(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Camera not found.",
         )
+
+    if live_stream_manager.is_live(camera_id):
+        live_stream_manager.stop(camera_id)
+        if live_stream_manager.is_live(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The live stream could not be stopped safely. Camera was not deleted.",
+            )
 
     if recording_manager.is_recording(camera_id):
         recording_manager.stop(camera_id)
