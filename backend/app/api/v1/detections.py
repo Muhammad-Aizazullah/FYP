@@ -166,6 +166,11 @@ def request_detection_reindex(
     recording = db.get(Recording, recording_id)
     if recording is None:
         raise HTTPException(status_code=404, detail="Recording not found.")
+    if recording.detection_status == "processing":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This recording is already being processed.",
+        )
     if recording.status != "completed":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
