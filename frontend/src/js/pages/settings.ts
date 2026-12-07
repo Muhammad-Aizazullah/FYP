@@ -49,7 +49,7 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
         </section>
         <section class="panel settings-card">
           <div class="panel-heading"><div><span class="eyebrow">EMAIL DELIVERY</span><h2>SMTP configuration</h2></div><span class="settings-state ${data.email.delivery_configured ? "settings-good" : "settings-warning"}">${data.email.delivery_configured ? "Configured" : "Not configured"}</span></div>
-          <p class="settings-description">${data.email.delivery_configured ? "The required SMTP host and sender address are present. Send a test invitation and password reset before production release." : "SMTP host or sender address is missing. Invitation and password reset email delivery is not ready."}</p>
+          <p class="settings-description">${data.email.delivery_configured ? "The required SMTP host and sender address are present. Verify actual invitation and password-reset delivery during deployment checks." : "SMTP host or sender address is missing. Invitation and password reset email delivery is not ready."}</p>
         </section>
       </div>
       <div class="settings-readonly"><span>Read-only configuration</span><p>These values are managed through the deployment environment. They cannot be edited from this screen.</p></div>
