@@ -1,4 +1,7 @@
 import hmac
+from datetime import UTC, datetime
+
+from sqlalchemy import update
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
@@ -6,6 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.authentication import authenticate_user
 from app.core.config import get_settings
 from app.core.csrf import create_csrf_token, verify_csrf_token
+from app.core.passwords import hash_password, verify_password
+from app.core.sessions import hash_session_token
 from app.core.login_rate_limit import (
     build_login_rate_limit_key,
     clear_login_rate_limit,
@@ -16,7 +21,14 @@ from app.core.sessions import create_session, revoke_session
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
-from app.schemas.auth import AuthMessage, CSRFResponse, LoginRequest, UserResponse
+from app.models.user_session import UserSession
+from app.schemas.auth import (
+    AuthMessage,
+    ChangePasswordRequest,
+    CSRFResponse,
+    LoginRequest,
+    UserResponse,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
@@ -168,6 +180,67 @@ def logout(
     )
 
     return {"message": "Logged out successfully."}
+
+
+@router.post("/change-password", response_model=AuthMessage)
+def change_password(
+    payload: ChangePasswordRequest,
+    request: Request,
+    response: Response,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    validate_csrf(request)
+
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+
+    if verify_password(payload.new_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be different from the current password.",
+        )
+
+    settings = get_settings()
+    current_token = request.cookies.get(settings.session_cookie_name)
+
+    if not current_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+        )
+
+    try:
+        current_user.password_hash = hash_password(payload.new_password)
+        db.execute(
+            update(UserSession)
+            .where(
+                UserSession.user_id == current_user.id,
+                UserSession.revoked_at.is_(None),
+            )
+            .values(revoked_at=datetime.now(UTC))
+        )
+
+        replacement_token = create_session(db, current_user.id)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    response.set_cookie(
+        key=settings.session_cookie_name,
+        value=replacement_token,
+        max_age=settings.session_max_age,
+        httponly=True,
+        secure=settings.session_cookie_secure,
+        samesite=settings.session_cookie_samesite,
+        path="/",
+    )
+
+    return {"message": "Password changed successfully. Other sessions were signed out."}
 
 
 @router.get("/me", response_model=UserResponse)
