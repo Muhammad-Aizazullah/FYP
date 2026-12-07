@@ -32,7 +32,6 @@ class DetectionEvent(Base):
         Uuid,
         ForeignKey("recordings.id", ondelete="CASCADE"),
         nullable=False,
-        index=True,
     )
     camera_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid,
@@ -40,7 +39,7 @@ class DetectionEvent(Base):
         nullable=True,
     )
     camera_name_snapshot: Mapped[str] = mapped_column(String(150), nullable=False)
-    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     timestamp_seconds: Mapped[float] = mapped_column(Float, nullable=False)
     class_id: Mapped[int] = mapped_column(Integer, nullable=False)
     class_name: Mapped[str] = mapped_column(String(100), nullable=False)
