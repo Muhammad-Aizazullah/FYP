@@ -461,3 +461,147 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.notification-panel,
+.incident-list-panel {
+  padding-top: 5px;
+}
+
+.notification-row,
+.incident-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px 4px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.notification-row:first-child,
+.incident-row:first-child {
+  border-top: 0;
+}
+
+.notification-indicator {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.is-unread .notification-indicator {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.notification-content,
+.incident-copy {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 5px;
+}
+
+.notification-title-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.notification-title-line strong,
+.incident-copy strong {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.notification-title-line span,
+.incident-copy > span {
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.notification-content p {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.notification-type {
+  color: var(--muted);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.is-read .notification-content {
+  opacity: 0.68;
+}
+
+.text-button {
+  flex: 0 0 auto;
+  padding: 4px 0;
+  border: 0;
+  color: var(--accent);
+  background: transparent;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.text-button:hover {
+  color: var(--accent-hover);
+}
+
+.text-button:disabled {
+  opacity: 0.5;
+}
+
+.incident-severity {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  color: var(--amber);
+  background: rgba(216, 164, 91, 0.12);
+  font-weight: 700;
+}
+
+.incident-copy small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.incident-row .incident-status {
+  padding-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .heading-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .notification-title-line {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .notification-row {
+    gap: 9px;
+  }
+}
