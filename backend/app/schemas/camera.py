@@ -59,6 +59,11 @@ class CameraUpdateRequest(BaseModel):
         return validate_stream_url(value)
 
 
+class CameraDeleteRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    preserve_recordings: bool = True
+
+
 class CameraResponse(BaseModel):
     id: uuid.UUID
     name: str
