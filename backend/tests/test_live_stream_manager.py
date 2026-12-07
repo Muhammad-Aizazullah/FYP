@@ -164,3 +164,28 @@ def test_exited_process_is_cleaned_up_on_status_check(tmp_path):
     assert status["is_live"] is False
     assert status["playlist_ready"] is False
     assert not output.exists()
+
+
+def test_idle_live_stream_is_stopped_and_cleaned(tmp_path):
+    process = FakeProcess()
+    manager = LiveStreamManager(
+        popen_factory=lambda *_args, **_kwargs: process,
+        command_builder=lambda _url, output: ["ffmpeg", str(output)],
+        output_root=tmp_path,
+    )
+    camera = make_camera()
+    manager.start(camera)
+    output = tmp_path / str(camera.id)
+    process_entry = manager._processes[camera.id]
+    manager._processes[camera.id] = (
+        process_entry[0],
+        process_entry[1],
+        process_entry[2],
+        0.0,
+    )
+
+    manager.stop_idle_streams(idle_timeout_seconds=1)
+
+    assert process.stdin.written == b"q\\n"
+    assert manager.is_live(camera.id) is False
+    assert not output.exists()
