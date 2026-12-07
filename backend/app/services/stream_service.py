@@ -51,6 +51,53 @@ def build_recording_command(stream_url: str, output_path: Path) -> list[str]:
     return command
 
 
+def validate_recording_file(file_path: Path, timeout_seconds: int = 15) -> bool:
+    try:
+        command = [
+            get_ffprobe_binary(),
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration:stream=codec_type,duration",
+            "-of",
+            "json",
+            str(file_path),
+        ]
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return False
+
+    if result.returncode != 0:
+        return False
+
+    try:
+        payload = json.loads(result.stdout)
+    except (TypeError, ValueError):
+        return False
+
+    streams = payload.get("streams", [])
+    if not any(stream.get("codec_type") == "video" for stream in streams):
+        return False
+
+    format_duration = payload.get("format", {}).get("duration")
+    durations = [format_duration]
+    durations.extend(stream.get("duration") for stream in streams)
+    for duration in durations:
+        try:
+            if float(duration) > 0:
+                return True
+        except (TypeError, ValueError):
+            continue
+
+    return False
+
+
 def inspect_stream(stream_url: str, timeout_seconds: int = 12) -> dict:
     command = [
         get_ffprobe_binary(),
