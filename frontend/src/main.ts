@@ -26,6 +26,7 @@ import { renderProfile } from "./js/pages/profile";
 import { renderStorage } from "./js/pages/storage";
 import { disconnectAllPlayers, renderMonitoring } from "./js/pages/monitoring";
 import { renderSearch } from "./js/pages/search";
+import { renderDetections } from "./js/pages/detections";
 import {
   renderAcceptInvitation,
   renderForgotPassword,
@@ -56,6 +57,7 @@ function showWorkspace(user: AuthUser): void {
     cameras: "Cameras",
     recordings: "Recordings",
     search: "Semantic search",
+    detections: "Object detections",
     storage: "Storage",
     incidents: "Incidents",
     notifications: "Notifications",
@@ -86,6 +88,8 @@ function showWorkspace(user: AuthUser): void {
       void renderRecordings(page);
     } else if (selectedPage === "search") {
       void renderSearch(page);
+    } else if (selectedPage === "detections") {
+      void renderDetections(page);
     } else if (selectedPage === "storage") {
       void renderStorage(page, user);
     } else if (selectedPage === "incidents") {
