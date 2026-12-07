@@ -6,7 +6,6 @@ from app.core.password_policy import validate_password
 from app.core.passwords import hash_password
 from app.models.user import User
 
-
 _EMAIL_ADAPTER = TypeAdapter(EmailStr)
 _BOOTSTRAP_LOCK_ID = 731904218
 
