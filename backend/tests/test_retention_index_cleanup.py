@@ -1,6 +1,6 @@
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-import uuid
 
 from app.models.recording import Recording
 from app.services import retention_service
