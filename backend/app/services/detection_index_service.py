@@ -4,7 +4,6 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import delete
 from sqlalchemy.orm import sessionmaker
 
-from app.core.ai_runtime import ai_processing_lock
 from app.models.detection_event import DetectionEvent
 from app.models.recording import Recording
 from app.services.storage_service import validate_storage_file_path
@@ -43,10 +42,9 @@ def detect_recording(
     total_events = 0
 
     try:
-        with ai_processing_lock:
-            detections = yolo_tracking_service.detect_video(file_path)
+        detections = yolo_tracking_service.detect_video(file_path)
 
-            for detection in detections:
+        for detection in detections:
                 timestamp = float(detection["timestamp_seconds"])
                 event_batch.append(
                     DetectionEvent(
