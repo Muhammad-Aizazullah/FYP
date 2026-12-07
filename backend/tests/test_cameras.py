@@ -1,6 +1,9 @@
 import uuid
+from datetime import UTC, datetime
 
 from app.models.camera_permission import CameraPermission
+from app.models.camera import Camera
+from app.models.recording import Recording
 
 
 def login(client, email):
@@ -345,3 +348,72 @@ _csrf_tokens = {}
 
 def get_csrf_token(client):
     return _csrf_tokens[id(client)]
+
+
+
+def test_manager_can_delete_camera_and_preserve_recording_history(test_environment):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token, "Historical Camera")
+    camera_id = uuid.UUID(created.json()["id"])
+
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=camera_id,
+            camera_name_snapshot="Historical Camera",
+            camera_location_snapshot="Inventory Room",
+            camera_description_snapshot="Main inventory camera",
+            file_name="historical.mp4",
+            file_path="unused.mp4",
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=30,
+            file_size_bytes=100,
+        )
+        db.add(recording)
+        db.commit()
+        recording_id = recording.id
+
+    response = client.request(
+        "DELETE",
+        f"/api/cameras/{camera_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "TestPassword123!",
+            "preserve_recordings": True,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["preserved_recordings"] is True
+
+    with test_environment["session_factory"]() as db:
+        assert db.get(Camera, camera_id) is None
+        preserved = db.get(Recording, recording_id)
+        assert preserved is not None
+        assert preserved.camera_id is None
+        assert preserved.camera_name_snapshot == "Historical Camera"
+        assert preserved.camera_location_snapshot == "Inventory Room"
+        assert preserved.camera_description_snapshot == "Main inventory camera"
+
+
+def test_operator_cannot_delete_camera(test_environment):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token)
+    camera_id = created.json()["id"]
+
+    client.post("/api/auth/logout", headers={"X-CSRF-Token": csrf_token})
+    csrf_token = login(client, "operator@example.com")
+
+    response = client.request(
+        "DELETE",
+        f"/api/cameras/{camera_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "TestPassword123!",
+            "preserve_recordings": True,
+        },
+    )
+
+    assert response.status_code == 403
