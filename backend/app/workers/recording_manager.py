@@ -57,9 +57,15 @@ class RecordingManager:
             self._deleting_cameras.add(camera_id)
             has_process_entry = camera_id in self._processes
 
-        if has_process_entry and not self.stop(camera_id):
-            self.end_camera_deletion(camera_id)
-            return False
+        if has_process_entry:
+            try:
+                stopped = self.stop(camera_id)
+            except Exception:
+                stopped = False
+
+            if not stopped:
+                self.end_camera_deletion(camera_id)
+                return False
 
         return True
 
