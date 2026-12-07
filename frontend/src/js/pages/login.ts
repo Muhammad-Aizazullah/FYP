@@ -1,4 +1,5 @@
 import {
+  acceptInvitation,
   confirmPasswordReset,
   requestPasswordReset,
   signIn
@@ -167,6 +168,62 @@ export function renderResetPassword(root: HTMLElement, token: string): void {
       message.textContent = error instanceof Error ? error.message : "The password could not be updated.";
       button.disabled = false;
       button.textContent = "Update password";
+    }
+  });
+}
+
+export function renderAcceptInvitation(root: HTMLElement, token: string): void {
+  root.innerHTML = `
+    <main class="auth-screen auth-screen-single">
+      <section class="auth-card">
+        <a class="brand auth-brand" href="/">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-name">EyeSecure</span>
+        </a>
+        <div class="auth-heading">
+          <span class="eyebrow">TEAM ACCESS</span>
+          <h1>Complete your account</h1>
+          <p>Create a password to activate your EyeSecure account invitation.</p>
+        </div>
+        <form id="accept-invitation-form" class="auth-form">
+          <label for="new-password">Create password</label>
+          <input id="new-password" name="new-password" type="password" autocomplete="new-password" required />
+          <label for="confirm-password">Confirm password</label>
+          <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required />
+          <div class="auth-message" id="auth-message" role="alert"></div>
+          <button class="button button-primary auth-submit" type="submit">Activate account <span>→</span></button>
+        </form>
+        <div class="auth-links"><a href="/">Return to sign in</a></div>
+      </section>
+    </main>
+  `;
+
+  root.querySelector<HTMLFormElement>("#accept-invitation-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    const password = String(data.get("new-password") ?? "");
+    const confirmation = String(data.get("confirm-password") ?? "");
+    const message = root.querySelector<HTMLElement>("#auth-message");
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!message || !button) return;
+
+    if (password !== confirmation) {
+      message.textContent = "The passwords do not match.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Activating...";
+    try {
+      await acceptInvitation(token, password);
+      message.textContent = "Your account is active. You can now sign in.";
+      message.classList.add("message-success");
+      button.textContent = "Account activated";
+    } catch (error) {
+      message.textContent = error instanceof Error ? error.message : "The invitation could not be accepted.";
+      button.disabled = false;
+      button.textContent = "Activate account";
     }
   });
 }
