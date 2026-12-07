@@ -8,6 +8,8 @@ import "./css/pages/dashboard.css";
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { renderApplicationShell } from "./js/core/sidebar";
 import { renderDashboard } from "./js/pages/dashboard";
+import { renderCameras } from "./js/pages/cameras";
+import { renderRecordings } from "./js/pages/recordings";
 import { renderIncidents } from "./js/pages/incidents";
 import { renderNotifications } from "./js/pages/notifications";
 import {
@@ -35,6 +37,8 @@ function showWorkspace(user: AuthUser): void {
 
   const pageLabels: Record<string, string> = {
     overview: "Overview",
+    cameras: "Cameras",
+    recordings: "Recordings",
     incidents: "Incidents",
     notifications: "Notifications"
   };
@@ -52,7 +56,11 @@ function showWorkspace(user: AuthUser): void {
     const label = root.querySelector<HTMLElement>("#current-page-label");
     if (label) label.textContent = pageLabels[selectedPage];
 
-    if (selectedPage === "incidents") {
+    if (selectedPage === "cameras") {
+      void renderCameras(page, user);
+    } else if (selectedPage === "recordings") {
+      void renderRecordings(page);
+    } else if (selectedPage === "incidents") {
       void renderIncidents(page);
     } else if (selectedPage === "notifications") {
       void renderNotifications(page);
