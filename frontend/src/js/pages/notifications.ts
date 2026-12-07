@@ -29,7 +29,7 @@ export async function renderNotifications(target: HTMLElement): Promise<void> {
   target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading notifications</span></div>';
 
   try {
-    const query = new URLSearchParams({ limit: String(PAGE_SIZE), offset: String(offset) });
+    const query = new URLSearchParams({ limit: String(PAGE_SIZE + 1), offset: String(offset) });
     if (unreadOnly) query.set("unread_only", "true");
     const [data, unread] = await Promise.all([
       apiRequest<NotificationResponse>(`/api/notifications?${query.toString()}`),
@@ -51,7 +51,7 @@ export async function renderNotifications(target: HTMLElement): Promise<void> {
           </div>
           <span class="panel-meta">Showing ${data.items.length} notifications</span>
         </div>
-        ${data.items.length ? data.items.map((item) => `
+        ${data.items.length ? data.items.slice(0, PAGE_SIZE).map((item) => `
           <article class="notification-row ${item.is_read ? "is-read" : "is-unread"}">
             <span class="notification-indicator"></span>
             <div class="notification-content">
@@ -61,10 +61,10 @@ export async function renderNotifications(target: HTMLElement): Promise<void> {
             </div>
             ${item.is_read ? '<span class="notification-read-label">Read</span>' : `<button class="text-button" data-read-id="${escapeHtml(item.id)}" type="button">Mark read</button>`}
           </article>
-        `).join("") : '<div class="empty-state">${unreadOnly ? "You have no unread notifications." : "There are no notifications yet."}</div>'}
+        `).join("") : `<div class="empty-state">${unreadOnly ? "You have no unread notifications." : "There are no notifications yet."}</div>`}
         <div class="notification-pagination">
           <span>Page ${Math.floor(offset / PAGE_SIZE) + 1}</span>
-          <div><button class="button button-secondary" data-prev type="button" ${offset === 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" data-next type="button" ${data.items.length < PAGE_SIZE ? "disabled" : ""}>Next</button></div>
+          <div><button class="button button-secondary" data-prev type="button" ${offset === 0 ? "disabled" : ""}>Previous</button><button class="button button-secondary" data-next type="button" ${data.items.length <= PAGE_SIZE ? "disabled" : ""}>Next</button></div>
         </div>
       </section>
     `;
