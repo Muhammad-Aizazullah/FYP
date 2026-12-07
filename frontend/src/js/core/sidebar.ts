@@ -1,0 +1,114 @@
+import type { AuthUser } from "./auth";
+
+const navigation = [
+  { label: "Overview", icon: "overview", active: true },
+  { label: "Live monitoring", icon: "monitoring" },
+  { label: "Cameras", icon: "camera" },
+  { label: "Recordings", icon: "recordings" },
+  { label: "Incidents", icon: "incidents" },
+  { label: "Notifications", icon: "notifications" }
+];
+
+function icon(name: string): string {
+  const paths: Record<string, string> = {
+    overview: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+    monitoring: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    camera: '<path d="M14 5 16 3h3l2 3v12H3V6h4l2-2h3l2 1Z"/><circle cx="12" cy="12" r="3"/>',
+    recordings: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>',
+    incidents: '<path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
+    notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/>'
+  };
+
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? ""}</g></svg>`;
+}
+
+export function renderApplicationShell(
+  root: HTMLElement,
+  user: AuthUser,
+  onLogout: () => void
+): HTMLElement {
+  root.innerHTML = `
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#overview" aria-label="EyeSecure overview">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-name">EyeSecure</span>
+        </a>
+        <div class="sidebar-section-label">WORKSPACE</div>
+        <nav class="primary-nav" aria-label="Main navigation">
+          ${navigation.map((item) => `
+            <a class="nav-item ${item.active ? "is-active" : "is-disabled"}"
+               href="${item.active ? "#overview" : "#"}"
+               ${item.active ? 'aria-current="page"' : 'aria-disabled="true" tabindex="-1"'}>
+              <span class="nav-icon">${icon(item.icon)}</span>
+              <span>${item.label}</span>
+              ${item.label === "Incidents" ? '<span class="nav-live-dot"></span>' : ""}
+            </a>
+          `).join("")}
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-section-label">SYSTEM</div>
+          <a class="nav-item is-disabled" href="#" aria-disabled="true" tabindex="-1">
+            <span class="nav-icon">${icon("overview")}</span><span>Settings</span>
+          </a>
+          <div class="sidebar-status">
+            <span class="status-indicator"></span>
+            <span>System connected</span>
+          </div>
+          <div class="sidebar-user">
+            <div class="user-avatar">${escapeInitials(user.full_name)}</div>
+            <div class="user-meta">
+              <strong>${escapeHtml(user.full_name)}</strong>
+              <span>${formatRole(user.role)}</span>
+            </div>
+            <button class="icon-button logout-button" type="button" aria-label="Sign out" title="Sign out">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main class="main-area">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong>Overview</strong></div>
+          <div class="topbar-right">
+            <span class="topbar-date" id="current-date"></span>
+            <span class="topbar-separator"></span>
+            <div class="topbar-user"><span class="status-indicator"></span><span>Secure session</span></div>
+          </div>
+        </header>
+        <section class="page-content" id="page-content"></section>
+      </main>
+    </div>
+  `;
+
+  const date = root.querySelector<HTMLElement>("#current-date");
+  if (date) {
+    date.textContent = new Intl.DateTimeFormat("en", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    }).format(new Date());
+  }
+
+  root.querySelector<HTMLButtonElement>(".logout-button")?.addEventListener("click", onLogout);
+  return root.querySelector<HTMLElement>("#page-content") as HTMLElement;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character] ?? character);
+}
+
+function escapeInitials(value: string): string {
+  return escapeHtml(value.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase());
+}
+
+function formatRole(role: AuthUser["role"]): string {
+  return role.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
