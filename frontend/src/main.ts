@@ -11,6 +11,7 @@ import "./css/pages/settings.css";
 import "./css/pages/profile.css";
 import "./css/pages/storage.css";
 import "./css/pages/monitoring.css";
+import "./css/pages/search.css";
 
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { renderApplicationShell } from "./js/core/sidebar";
