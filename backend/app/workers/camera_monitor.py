@@ -89,6 +89,12 @@ class CameraMonitor:
             cameras = list(db.scalars(select(Camera)).all())
             camera_data = [(camera.id, camera.stream_url, camera.is_active) for camera in cameras]
 
+        current_camera_ids = {item[0] for item in camera_data}
+        with self._lock:
+            stale_camera_ids = set(self._states) - current_camera_ids
+            for camera_id in stale_camera_ids:
+                self._states.pop(camera_id, None)
+
         active_cameras = [item for item in camera_data if item[2]]
         with ThreadPoolExecutor(max_workers=4) as executor:
             probe_results = dict(
