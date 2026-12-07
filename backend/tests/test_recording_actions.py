@@ -149,7 +149,6 @@ def test_operator_cannot_delete_recording(
     assert file_path.exists() is True
 
 
-
 def test_admin_can_play_recording_with_http_range(
     test_environment,
     tmp_path,
