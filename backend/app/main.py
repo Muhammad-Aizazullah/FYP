@@ -26,7 +26,6 @@ from app.services.storage_service import get_storage_path
 from app.workers.camera_monitor import camera_monitor
 from app.workers.live_stream_manager import live_stream_manager
 from app.workers.recording_index_worker import recording_index_worker
-from app.workers.recording_index_worker import recording_index_worker
 from app.workers.recording_manager import recording_manager
 from app.workers.retention_worker import retention_worker
 from app.workers.storage_monitor import storage_monitor
