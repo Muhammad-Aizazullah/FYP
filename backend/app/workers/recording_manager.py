@@ -65,7 +65,8 @@ class RecordingManager:
             )
             if active_count >= self._max_concurrent_recordings:
                 raise ValueError(
-                    f"The maximum of {self._max_concurrent_recordings} concurrent recordings has been reached."
+                    f"The maximum of {self._max_concurrent_recordings} concurrent "
+                    "recordings has been reached."
                 )
 
             if not camera.is_active:
