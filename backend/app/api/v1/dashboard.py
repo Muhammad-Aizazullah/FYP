@@ -54,7 +54,39 @@ def dashboard_summary(
             recent_recording_query = recent_recording_query.where(Recording.id.is_(None))
 
     total_recordings = int(db.scalar(recording_query) or 0)
-    recent_recordings = int(db.scalar(recent_recording_query) or 0)
+    completed_last_24_hours = int(db.scalar(recent_recording_query) or 0)
+
+    recent_recording_items_query = select(Recording).order_by(
+        Recording.started_at.desc()
+    )
+    recent_incident_items_query = (
+        select(Incident)
+        .where(Incident.status == "active")
+        .order_by(Incident.started_at.desc())
+    )
+
+    if current_user.role not in MANAGER_ROLES:
+        if camera_ids:
+            recent_recording_items_query = recent_recording_items_query.where(
+                Recording.camera_id.in_(camera_ids)
+            )
+            recent_incident_items_query = recent_incident_items_query.where(
+                Incident.camera_id.in_(camera_ids)
+            )
+        else:
+            recent_recording_items_query = recent_recording_items_query.where(
+                Recording.id.is_(None)
+            )
+            recent_incident_items_query = recent_incident_items_query.where(
+                Incident.id.is_(None)
+            )
+
+    recent_recording_items = db.scalars(
+        recent_recording_items_query.limit(5)
+    ).all()
+    recent_incident_items = db.scalars(
+        recent_incident_items_query.limit(5)
+    ).all()
 
     active_incident_query = select(func.count(Incident.id)).where(Incident.status == "active")
     if current_user.role not in MANAGER_ROLES:
@@ -77,10 +109,31 @@ def dashboard_summary(
         },
         "recordings": {
             "active": len(active_recordings),
-            "completed_last_24_hours": recent_recordings,
+            "completed_last_24_hours": completed_last_24_hours,
             "total": total_recordings,
         },
         "incidents": {"active": active_incidents},
+        "recent_recordings": [
+            {
+                "id": str(item.id),
+                "camera_name": item.camera_name_snapshot,
+                "status": item.status,
+                "started_at": item.started_at,
+                "duration_seconds": item.duration_seconds,
+                "file_size_bytes": item.file_size_bytes,
+            }
+            for item in recent_recording_items
+        ],
+        "recent_incidents": [
+            {
+                "id": str(item.id),
+                "type": item.incident_type,
+                "camera_name": item.camera_name_snapshot,
+                "started_at": item.started_at,
+                "details": item.details,
+            }
+            for item in recent_incident_items
+        ],
         "notifications": {"unread": get_unread_count(db, current_user.id)},
         "storage": {
             "maximum_bytes": storage["maximum_bytes"],
