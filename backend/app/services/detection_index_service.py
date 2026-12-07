@@ -5,7 +5,6 @@ from sqlalchemy import delete
 from sqlalchemy.orm import sessionmaker
 
 from app.core.ai_runtime import ai_processing_lock
-from app.core.config import get_settings
 from app.models.detection_event import DetectionEvent
 from app.models.recording import Recording
 from app.services.storage_service import validate_storage_file_path
@@ -40,7 +39,6 @@ def detect_recording(
         )
         db.commit()
 
-    settings = get_settings()
     event_batch = []
     total_events = 0
 
@@ -67,6 +65,11 @@ def detect_recording(
 
                 if len(event_batch) >= DETECTION_BATCH_SIZE:
                     with session_factory() as db:
+                        current_recording = db.get(Recording, recording_id)
+                        if current_recording is None:
+                            raise RuntimeError("Recording was deleted during object detection.")
+                        for event in event_batch:
+                            event.camera_id = current_recording.camera_id
                         db.add_all(event_batch)
                         db.commit()
                     total_events += len(event_batch)
@@ -74,6 +77,11 @@ def detect_recording(
 
         if event_batch:
             with session_factory() as db:
+                current_recording = db.get(Recording, recording_id)
+                if current_recording is None:
+                    raise RuntimeError("Recording was deleted during object detection.")
+                for event in event_batch:
+                    event.camera_id = current_recording.camera_id
                 db.add_all(event_batch)
                 db.commit()
             total_events += len(event_batch)
