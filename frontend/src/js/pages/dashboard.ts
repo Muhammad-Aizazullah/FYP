@@ -169,7 +169,7 @@ function renderSummary(data: DashboardSummary): string {
               </div>
             `).join("")}
           </div>
-        ` : '<div class="empty-state">No active incidents. All monitored systems are clear.</div>'}
+        ` : '<div class="empty-state">No active incidents in the cameras available to your account.</div>'}
       </section>
     </div>
 
