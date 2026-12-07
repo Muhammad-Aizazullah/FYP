@@ -71,16 +71,18 @@ export async function renderDetections(target: HTMLElement): Promise<void> {
     `;
 
     const form = target.querySelector<HTMLFormElement>("#detection-filter-form");
-    form?.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const data = new FormData(form);
-      const className = String(data.get("class_name") ?? "").trim();
-      const cameraId = String(data.get("camera_id") ?? "");
-      const params = new URLSearchParams({ limit: "500" });
-      if (className) params.set("class_name", className);
-      if (cameraId) params.set("camera_id", cameraId);
-      await loadEvents(target, params);
-    });
+    if (form) {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const data = new FormData(form);
+        const className = String(data.get("class_name") ?? "").trim();
+        const cameraId = String(data.get("camera_id") ?? "");
+        const params = new URLSearchParams({ limit: "500" });
+        if (className) params.set("class_name", className);
+        if (cameraId) params.set("camera_id", cameraId);
+        await loadEvents(target, params);
+      });
+    }
 
     await loadEvents(target, new URLSearchParams({ limit: "500" }));
   } catch (error) {
