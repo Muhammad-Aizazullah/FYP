@@ -53,6 +53,7 @@ function showWorkspace(user: AuthUser): void {
     monitoring: "Live monitoring",
     cameras: "Cameras",
     recordings: "Recordings",
+    search: "Semantic search",
     storage: "Storage",
     incidents: "Incidents",
     notifications: "Notifications",
@@ -81,6 +82,8 @@ function showWorkspace(user: AuthUser): void {
       void renderCameras(page, user);
     } else if (selectedPage === "recordings") {
       void renderRecordings(page);
+    } else if (selectedPage === "search") {
+      void renderSearch(page);
     } else if (selectedPage === "storage") {
       void renderStorage(page, user);
     } else if (selectedPage === "incidents") {
