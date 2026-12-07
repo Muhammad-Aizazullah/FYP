@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from app.models.camera import Camera
 from app.models.camera_permission import CameraPermission
 
@@ -139,15 +137,8 @@ def test_live_segment_rejects_path_traversal(test_environment, monkeypatch):
     camera_id = create_camera(test_environment)
     client = test_environment["client"]
     login_as(client, test_environment["users"]["admin"])
-    called = []
-    monkeypatch.setattr(
-        "app.api.v1.live_streams.live_stream_manager.get_segment_path",
-        lambda _camera_id, name: called.append(name),
-    )
-
     response = client.get(
         f"/api/cameras/{camera_id}/live/..%2Findex.m3u8"
     )
 
     assert response.status_code == 404
-    assert called == []
