@@ -10,8 +10,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app.models.camera import Camera
 from app.services.stream_service import inspect_stream
-from app.workers.recording_manager import recording_manager
 from app.workers.live_stream_manager import live_stream_manager
+from app.workers.recording_manager import recording_manager
 
 
 class CameraMonitor:
