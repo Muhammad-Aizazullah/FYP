@@ -42,4 +42,11 @@ def get_system_settings(
                 settings.smtp_host and settings.smtp_from_email
             ),
         },
+        "ai": {
+            "indexing_enabled": settings.ai_indexing_enabled,
+            "model_id": settings.clip_model_id,
+            "frame_interval_seconds": settings.ai_frame_interval_seconds,
+            "maximum_frames_per_recording": settings.ai_max_frames_per_recording,
+            "maximum_upload_mb": settings.ai_max_upload_mb,
+        },
     }

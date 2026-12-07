@@ -10,6 +10,8 @@ interface RecordingItem {
   ended_at: string | null;
   duration_seconds: number;
   file_size_bytes: number;
+  index_status: string;
+  indexed_at: string | null;
 }
 
 interface RecordingResponse {
@@ -48,7 +50,7 @@ export async function renderRecordings(target: HTMLElement): Promise<void> {
         ${data.items.length ? `
           <div class="recording-table-wrap">
             <table class="recording-table">
-              <thead><tr><th>Camera</th><th>Started</th><th>Duration</th><th>File size</th><th>Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Camera</th><th>Started</th><th>Duration</th><th>File size</th><th>Status</th><th>AI index</th><th>Actions</th></tr></thead>
               <tbody>
                 ${data.items.map((item) => `
                   <tr>
@@ -57,6 +59,7 @@ export async function renderRecordings(target: HTMLElement): Promise<void> {
                     <td>${formatDuration(item.duration_seconds)}</td>
                     <td>${formatBytes(item.file_size_bytes)}</td>
                     <td><span class="recording-status-badge status-${escapeHtml(item.status)}">${escapeHtml(formatStatus(item.status))}</span></td>
+                    <td><span class="recording-status-badge index-${escapeHtml(item.index_status)}">${escapeHtml(formatStatus(item.index_status))}</span></td>
                     <td>
                       <div class="recording-actions">
                         ${item.status === "completed" ? `

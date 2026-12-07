@@ -8,7 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.models.recording import Recording
-from app.services.storage_service import get_storage_path, validate_storage_file_path
+from app.services.storage_service import (
+    get_recording_index_path,
+    get_storage_path,
+    validate_storage_file_path,
+)
 
 
 def cleanup_expired_recordings(
@@ -25,6 +29,7 @@ def cleanup_expired_recordings(
         select(Recording).where(
             Recording.started_at < cutoff,
             Recording.status != "recording",
+            Recording.index_status != "processing",
         )
     ).all()
 
@@ -35,27 +40,54 @@ def cleanup_expired_recordings(
     staging_directory = get_storage_path() / f".retention-{uuid.uuid4().hex}"
 
     for recording in expired_recordings:
+        recording_staged: list[tuple[Path, Path]] = []
         try:
             file_path = validate_storage_file_path(recording.file_path)
+            index_path = get_recording_index_path(str(recording.id))
 
-            if file_path.exists():
-                if not file_path.is_file():
-                    failed_count += 1
-                    continue
+            if file_path.exists() and not file_path.is_file():
+                failed_count += 1
+                continue
 
-                file_size = file_path.stat().st_size
+            file_size = (
+                file_path.stat().st_size
+                if file_path.is_file()
+                else recording.file_size_bytes
+            )
+
+            if file_path.is_file():
                 staging_directory.mkdir(parents=True, exist_ok=True)
                 staged_path = staging_directory / uuid.uuid4().hex
                 file_path.replace(staged_path)
-                staged_files.append((staged_path, file_path))
-            else:
-                file_size = recording.file_size_bytes
+                recording_staged.append((staged_path, file_path))
 
+            if index_path.exists():
+                if index_path.is_dir():
+                    file_size += sum(
+                        item.stat().st_size
+                        for item in index_path.rglob("*")
+                        if item.is_file() and not item.is_symlink()
+                    )
+                elif index_path.is_file():
+                    file_size += index_path.stat().st_size
+
+                staging_directory.mkdir(parents=True, exist_ok=True)
+                staged_index = staging_directory / uuid.uuid4().hex
+                index_path.replace(staged_index)
+                recording_staged.append((staged_index, index_path))
+
+            staged_files.extend(recording_staged)
             deleted_bytes += file_size
             db.delete(recording)
             deleted_count += 1
-
         except (OSError, ValueError):
+            for staged_path, original_path in reversed(recording_staged):
+                try:
+                    if staged_path.exists():
+                        original_path.parent.mkdir(parents=True, exist_ok=True)
+                        staged_path.replace(original_path)
+                except OSError:
+                    pass
             failed_count += 1
 
     try:

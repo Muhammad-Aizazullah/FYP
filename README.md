@@ -34,6 +34,7 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 - Camera management, operator permissions, camera health monitoring, and authenticated HLS live streaming
 - Recording start/stop, archive, playback, and downloads
 - Storage quota, reserve capacity, retention cleanup, and recovery
+- Optional local CLIP frame indexing with text-to-video and image-to-video semantic search
 - Storage incidents, user notifications, and access-scoped incident visibility
 - Dashboard summary and read-only system settings
 - Liveness and database/storage readiness endpoints
@@ -44,13 +45,14 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 - Camera list, connection health, camera creation, recording controls, and HLS live monitoring
 - Recording archive with preview and download
 - Storage capacity and retention management with manual cleanup for managers
+- Semantic search by natural-language description or reference image, with permission-filtered frame results
 - Notifications and active incidents
 - User management and invitations
 - Profile password change and read-only system settings
 
 ## Current development boundary
 
-The core CCTV management and recording workflows are under implementation and automated CI verification. AI-powered image-to-video semantic search, object tracking, and the final multi-camera investigation workflow remain separate development work and are not represented as completed features.
+The core CCTV management and recording workflows are under implementation and automated CI verification. AI semantic search is now implemented as an optional local CLIP indexing/search workflow. Object tracking and the final multi-camera investigation workflow remain separate development work and are not represented as completed features.
 
 ## Repository structure
 

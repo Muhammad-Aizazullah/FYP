@@ -239,6 +239,11 @@ def test_system_settings_is_manager_only_and_excludes_secrets(
         recording_retention_days=30,
         smtp_host="smtp.example.com",
         smtp_from_email="noreply@example.com",
+        ai_indexing_enabled=True,
+        clip_model_id="openai/clip-vit-base-patch32",
+        ai_frame_interval_seconds=10,
+        ai_max_frames_per_recording=500,
+        ai_max_upload_mb=10,
         smtp_password="must-not-be-returned",
         app_secret_key="must-not-be-returned",
     )

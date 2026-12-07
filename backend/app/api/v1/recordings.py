@@ -1,3 +1,4 @@
+import shutil
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -20,7 +21,10 @@ from app.services.recording_service import (
     get_recordings,
     user_can_access_recording,
 )
-from app.services.storage_service import validate_storage_file_path
+from app.services.storage_service import (
+    get_recording_index_path,
+    validate_storage_file_path,
+)
 from app.workers.recording_manager import recording_manager
 
 router = APIRouter(prefix="/api/recordings", tags=["Recordings"])
@@ -221,6 +225,11 @@ def delete_recording(
             status_code=409,
             detail="An active recording cannot be deleted.",
         )
+    if recording.index_status == "processing":
+        raise HTTPException(
+            status_code=409,
+            detail="This recording is currently being indexed. Try deleting it again later.",
+        )
 
     try:
         file_path = validate_storage_file_path(recording.file_path)
@@ -230,18 +239,31 @@ def delete_recording(
             detail="Recording file not found.",
         ) from None
 
-    staged_path = None
-    if file_path.is_file():
-        staged_path = file_path.with_name(
-            f".{file_path.name}.deleting-{uuid.uuid4().hex}"
-        )
-        try:
-            file_path.replace(staged_path)
-        except OSError:
-            raise HTTPException(
-                status_code=500,
-                detail="Could not stage the recording file for deletion.",
-            ) from None
+    staged_paths: list[tuple[Path, Path]] = []
+    index_path = get_recording_index_path(str(recording.id))
+
+    try:
+        if file_path.is_file():
+            staged_file = file_path.with_name(
+                f".{file_path.name}.deleting-{uuid.uuid4().hex}"
+            )
+            file_path.replace(staged_file)
+            staged_paths.append((staged_file, file_path))
+
+        if index_path.exists():
+            staged_index = index_path.with_name(
+                f".{index_path.name}.deleting-{uuid.uuid4().hex}"
+            )
+            index_path.replace(staged_index)
+            staged_paths.append((staged_index, index_path))
+    except OSError:
+        for staged_path, original_path in reversed(staged_paths):
+            if staged_path.exists():
+                staged_path.replace(original_path)
+        raise HTTPException(
+            status_code=500,
+            detail="Could not stage recording files for deletion.",
+        ) from None
 
     db.delete(recording)
 
@@ -249,19 +271,28 @@ def delete_recording(
         db.commit()
     except Exception:
         db.rollback()
-        try:
-            if staged_path is not None and staged_path.exists():
-                staged_path.replace(file_path)
-        finally:
-            raise
+        for staged_path, original_path in reversed(staged_paths):
+            try:
+                if staged_path.exists():
+                    staged_path.replace(original_path)
+            except OSError:
+                pass
+        raise
 
-    if staged_path is not None:
+    for staged_path, _ in staged_paths:
         try:
-            staged_path.unlink(missing_ok=True)
+            if staged_path.is_dir():
+                shutil.rmtree(staged_path, ignore_errors=True)
+            else:
+                staged_path.unlink(missing_ok=True)
         except OSError:
             pass
 
+    file_removed = any(original == file_path for _, original in staged_paths)
+    index_removed = any(original == index_path for _, original in staged_paths)
+
     return {
         "message": "Recording deleted successfully.",
-        "file_removed": staged_path is not None,
+        "file_removed": file_removed,
+        "index_removed": index_removed,
     }

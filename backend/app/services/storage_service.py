@@ -69,3 +69,8 @@ def validate_storage_file_path(file_path: str) -> Path:
         raise ValueError("Recording path is outside the storage directory.")
 
     return candidate
+
+
+def get_recording_index_path(recording_id: str) -> Path:
+    candidate = get_storage_path() / "search-index" / str(recording_id)
+    return validate_storage_file_path(str(candidate))

@@ -11,6 +11,7 @@ import "./css/pages/settings.css";
 import "./css/pages/profile.css";
 import "./css/pages/storage.css";
 import "./css/pages/monitoring.css";
+import "./css/pages/search.css";
 
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { renderApplicationShell } from "./js/core/sidebar";
@@ -24,6 +25,7 @@ import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
 import { renderStorage } from "./js/pages/storage";
 import { disconnectAllPlayers, renderMonitoring } from "./js/pages/monitoring";
+import { renderSearch } from "./js/pages/search";
 import {
   renderAcceptInvitation,
   renderForgotPassword,
@@ -53,6 +55,7 @@ function showWorkspace(user: AuthUser): void {
     monitoring: "Live monitoring",
     cameras: "Cameras",
     recordings: "Recordings",
+    search: "Semantic search",
     storage: "Storage",
     incidents: "Incidents",
     notifications: "Notifications",
@@ -81,6 +84,8 @@ function showWorkspace(user: AuthUser): void {
       void renderCameras(page, user);
     } else if (selectedPage === "recordings") {
       void renderRecordings(page);
+    } else if (selectedPage === "search") {
+      void renderSearch(page);
     } else if (selectedPage === "storage") {
       void renderStorage(page, user);
     } else if (selectedPage === "incidents") {

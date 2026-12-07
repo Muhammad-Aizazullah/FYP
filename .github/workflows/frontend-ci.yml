@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - "backend/**"
+      - "ai/**"
       - "frontend/**"
       - "frontend-*"
     paths:

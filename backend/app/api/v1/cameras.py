@@ -1,3 +1,4 @@
+import shutil
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -26,7 +27,10 @@ from app.services.camera_service import (
     replace_camera_operators,
     user_can_access_camera,
 )
-from app.services.storage_service import validate_storage_file_path
+from app.services.storage_service import (
+    get_recording_index_path,
+    validate_storage_file_path,
+)
 from app.workers.camera_monitor import camera_monitor
 from app.workers.live_stream_manager import live_stream_manager
 from app.workers.recording_manager import recording_manager
@@ -280,6 +284,14 @@ def delete_camera(
                     file_path.replace(staged_path)
                     staged_files.append((file_path, staged_path))
 
+                index_path = get_recording_index_path(str(recording.id))
+                if index_path.exists():
+                    staged_index = index_path.with_name(
+                        f".{index_path.name}.deleting-{uuid.uuid4().hex}"
+                    )
+                    index_path.replace(staged_index)
+                    staged_files.append((index_path, staged_index))
+
             for recording in recordings:
                 db.delete(recording)
 
@@ -294,7 +306,10 @@ def delete_camera(
 
         for _, staged_path in staged_files:
             try:
-                staged_path.unlink(missing_ok=True)
+                if staged_path.is_dir():
+                    shutil.rmtree(staged_path, ignore_errors=True)
+                else:
+                    staged_path.unlink(missing_ok=True)
             except OSError:
                 pass
     else:
