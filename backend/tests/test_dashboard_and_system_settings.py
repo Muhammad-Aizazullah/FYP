@@ -241,11 +241,11 @@ def test_system_settings_is_manager_only_and_excludes_secrets(
     monkeypatch.setattr("app.api.v1.system_settings.get_settings", lambda: settings)
 
     client = test_environment["client"]
-    login_as(client, test_environment["users"]["operator"])
+    csrf_token = login_as(client, test_environment["users"]["operator"])
     forbidden = client.get("/api/system/settings")
     assert forbidden.status_code == 403
 
-    client.post("/api/auth/logout")
+    client.post("/api/auth/logout", headers={"X-CSRF-Token": csrf_token})
     login_as(client, test_environment["users"]["admin"])
     response = client.get("/api/system/settings")
 
