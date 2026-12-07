@@ -30,6 +30,10 @@ def validate_stream_url(value: str) -> str:
     return value
 
 
+class CameraDeleteRequest(BaseModel):
+    preserve_recordings: bool = True
+
+
 class CameraCreateRequest(BaseModel):
     name: str = Field(min_length=2, max_length=150)
     location: str | None = Field(default=None, max_length=255)
