@@ -30,8 +30,11 @@ def dashboard_summary(
 
     active_recordings = recording_manager.active_recordings()
     if current_user.role not in MANAGER_ROLES:
+        accessible_camera_ids = {str(value) for value in camera_ids}
         active_recordings = [
-            item for item in active_recordings if item["camera_id"] in {str(value) for value in camera_ids}
+            item
+            for item in active_recordings
+            if item["camera_id"] in accessible_camera_ids
         ]
 
     recording_query = select(func.count(Recording.id))
