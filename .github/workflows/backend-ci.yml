@@ -10,6 +10,7 @@ on:
     branches:
       - master
       - "backend/**"
+      - "frontend-*"
   workflow_dispatch:
 
 jobs:
