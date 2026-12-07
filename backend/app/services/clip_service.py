@@ -2,6 +2,7 @@ import threading
 from io import BytesIO
 from pathlib import Path
 
+from app.core.ai_runtime import ai_processing_lock
 from app.core.config import get_settings
 
 
@@ -58,20 +59,23 @@ class CLIPEmbeddingService:
             self._device = device
 
     def embed_text(self, text: str):
-        self._load()
-        with self._lock, self._torch.inference_mode():
-            inputs = self._processor(
-                text=[text],
-                return_tensors="pt",
-                padding=True,
-                truncation=True,
-            )
-            inputs = {key: value.to(self._device) for key, value in inputs.items()}
-            features = self._model.get_text_features(**inputs)
-            return self._normalize(features)[0]
+        with ai_processing_lock:
+            self._load()
+            with self._lock, self._torch.inference_mode():
+                inputs = self._processor(
+                    text=[text],
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=True,
+                )
+                inputs = {key: value.to(self._device) for key, value in inputs.items()}
+                features = self._model.get_text_features(**inputs)
+                return self._normalize(features)[0]
 
     def embed_images(self, image_paths: list[Path]):
-        self._load()
+        with ai_processing_lock:
+            with ai_processing_lock:
+            self._load()
         try:
             from PIL import Image
         except ImportError as exc:
@@ -82,7 +86,7 @@ class CLIPEmbeddingService:
             with Image.open(image_path) as image:
                 images.append(image.convert("RGB"))
 
-        with self._lock, self._torch.inference_mode():
+        with ai_processing_lock, self._lock, self._torch.inference_mode():
             inputs = self._processor(images=images, return_tensors="pt")
             pixel_values = inputs["pixel_values"].to(self._device)
             features = self._model.get_image_features(pixel_values=pixel_values)
@@ -102,7 +106,7 @@ class CLIPEmbeddingService:
                 raise ValueError("Image dimensions exceed the supported limit.")
             rgb_image = image.convert("RGB")
 
-        with self._lock, self._torch.inference_mode():
+        with ai_processing_lock, self._lock, self._torch.inference_mode():
             inputs = self._processor(images=[rgb_image], return_tensors="pt")
             pixel_values = inputs["pixel_values"].to(self._device)
             features = self._model.get_image_features(pixel_values=pixel_values)
