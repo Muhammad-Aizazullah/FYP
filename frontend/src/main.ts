@@ -8,6 +8,8 @@ import "./css/pages/dashboard.css";
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { renderApplicationShell } from "./js/core/sidebar";
 import { renderDashboard } from "./js/pages/dashboard";
+import { renderIncidents } from "./js/pages/incidents";
+import { renderNotifications } from "./js/pages/notifications";
 import {
   renderForgotPassword,
   renderLogin,
@@ -31,7 +33,39 @@ function showWorkspace(user: AuthUser): void {
     }
   });
 
-  void renderDashboard(page);
+  const pageLabels: Record<string, string> = {
+    overview: "Overview",
+    incidents: "Incidents",
+    notifications: "Notifications"
+  };
+
+  const renderCurrentPage = (): void => {
+    const requestedPage = window.location.hash.replace("#", "") || "overview";
+    const selectedPage = pageLabels[requestedPage] ? requestedPage : "overview";
+    root.querySelectorAll<HTMLAnchorElement>(".nav-item[data-page]").forEach((link) => {
+      const active = link.dataset.page === selectedPage;
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+
+    const label = root.querySelector<HTMLElement>("#current-page-label");
+    if (label) label.textContent = pageLabels[selectedPage];
+
+    if (selectedPage === "incidents") {
+      void renderIncidents(page);
+    } else if (selectedPage === "notifications") {
+      void renderNotifications(page);
+    } else {
+      void renderDashboard(page);
+    }
+  };
+
+  window.addEventListener("hashchange", renderCurrentPage);
+  if (!window.location.hash) {
+    window.history.replaceState(null, "", "#overview");
+  }
+  renderCurrentPage();
 }
 
 function showLogin(): void {
