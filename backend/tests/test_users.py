@@ -5,6 +5,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.core.invitations import create_invitation
 from app.core.sessions import create_session, hash_session_token
 from app.models.user import User
@@ -487,7 +488,7 @@ def test_password_change_rotates_sessions_and_keeps_current_session_active(
 ):
     client = test_environment["client"]
     csrf_token = login(client, "admin@example.com")
-    from app.core.config import get_settings\n\n    settings = get_settings()
+    settings = get_settings()
     user = test_environment["users"]["admin"]
 
     with test_environment["session_factory"]() as db:
