@@ -25,8 +25,8 @@ from app.db.session import SessionLocal
 from app.services.recovery_service import recover_interrupted_recordings
 from app.services.storage_service import get_storage_path
 from app.workers.camera_monitor import camera_monitor
-from app.workers.live_stream_manager import live_stream_manager
 from app.workers.detection_worker import detection_worker
+from app.workers.live_stream_manager import live_stream_manager
 from app.workers.recording_index_worker import recording_index_worker
 from app.workers.recording_manager import recording_manager
 from app.workers.retention_worker import retention_worker
@@ -44,7 +44,6 @@ async def lifespan(_app: FastAPI):
     storage_monitor.configure(SessionLocal)
     recording_index_worker.configure(SessionLocal)
     detection_worker.configure(SessionLocal)
-    recording_index_worker.configure(SessionLocal)
 
     with SessionLocal() as db:
         recover_interrupted_recordings(db)
@@ -54,7 +53,6 @@ async def lifespan(_app: FastAPI):
     storage_monitor.start()
     recording_index_worker.start()
     detection_worker.start()
-    recording_index_worker.start()
 
     try:
         yield
@@ -63,7 +61,6 @@ async def lifespan(_app: FastAPI):
         storage_monitor.stop()
         retention_worker.stop()
         detection_worker.stop()
-        recording_index_worker.stop()
         recording_index_worker.stop()
         recording_manager.stop_all()
         live_stream_manager.stop_all()
