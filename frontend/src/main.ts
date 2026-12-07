@@ -20,6 +20,7 @@ import { renderNotifications } from "./js/pages/notifications";
 import { renderUsers } from "./js/pages/users";
 import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
+import { renderStorage } from "./js/pages/storage";
 import {
   renderAcceptInvitation,
   renderForgotPassword,
@@ -48,6 +49,7 @@ function showWorkspace(user: AuthUser): void {
     overview: "Overview",
     cameras: "Cameras",
     recordings: "Recordings",
+    storage: "Storage",
     incidents: "Incidents",
     notifications: "Notifications",
     users: "User management",
@@ -72,6 +74,8 @@ function showWorkspace(user: AuthUser): void {
       void renderCameras(page, user);
     } else if (selectedPage === "recordings") {
       void renderRecordings(page);
+    } else if (selectedPage === "storage") {
+      void renderStorage(page, user);
     } else if (selectedPage === "incidents") {
       void renderIncidents(page);
     } else if (selectedPage === "notifications") {
