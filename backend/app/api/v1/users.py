@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import validate_csrf
 from app.core.config import get_settings
+from app.core.email import send_invitation_email
 from app.core.invitations import accept_invitation, create_invitation
 from app.core.permissions import (
     MAIN_ADMIN,
@@ -60,12 +61,6 @@ def invite_user(
 
     settings = get_settings()
 
-    if settings.app_env.lower() == "production":
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Invitation email delivery is not configured yet.",
-        )
-
     try:
         invitation, token = create_invitation(
             db=db,
@@ -77,6 +72,15 @@ def invite_user(
 
         invitation_url = f"{settings.frontend_origin.rstrip('/')}/accept-invitation?token={token}"
 
+        if settings.app_env.lower() == "production":
+            send_invitation_email(
+                recipient=invitation.email,
+                full_name=invitation.full_name,
+                invitation_url=invitation_url,
+                expires_at=invitation.expires_at,
+            )
+            invitation_url = None
+
         db.commit()
 
         return {
@@ -85,6 +89,12 @@ def invite_user(
             "expires_at": invitation.expires_at,
         }
 
+    except RuntimeError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Invitation email could not be sent. Check SMTP configuration.",
+        ) from exc
     except ValueError as exc:
         db.rollback()
         raise HTTPException(
