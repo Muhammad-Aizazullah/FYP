@@ -100,7 +100,7 @@ export async function renderMonitoring(
                 <div class="monitor-actions">
                   <button class="button button-primary" data-connect="${escapeHtml(camera.id)}" type="button" ${camera.is_active ? "" : "disabled"}>${live?.is_live ? "View stream" : "Start live"}</button>
                   <button class="button button-secondary" data-disconnect="${escapeHtml(camera.id)}" type="button" hidden>Disconnect</button>
-                  ${canStop && live?.is_live ? `<button class="text-button" data-stop="${escapeHtml(camera.id)}" type="button">Stop stream</button>` : ""}
+                  ${canStop ? `<button class="text-button" data-stop="${escapeHtml(camera.id)}" type="button" ${live?.is_live ? "" : "disabled"}>Stop stream</button>` : ""}
                 </div>
               </div>
             </article>
@@ -138,6 +138,8 @@ export async function renderMonitoring(
           const disconnect = card.querySelector<HTMLButtonElement>("[data-disconnect]");
           if (disconnect) disconnect.hidden = false;
           button.textContent = "Connected";
+          const stopButton = card.querySelector<HTMLButtonElement>("[data-stop]");
+          if (stopButton) stopButton.disabled = false;
         } catch (error) {
           showCardError(target, cameraId, error);
           button.disabled = false;
