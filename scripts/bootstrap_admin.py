@@ -5,8 +5,8 @@ import sys
 BACKEND_PATH = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND_PATH))
 
-from app.core.bootstrap_admin import create_initial_main_admin
-from app.db.session import SessionLocal
+from app.core.bootstrap_admin import create_initial_main_admin  # noqa: E402
+from app.db.session import SessionLocal  # noqa: E402
 
 
 def main() -> int:
@@ -38,7 +38,10 @@ def main() -> int:
         print(f"\nError: {exc}")
         return 1
     except Exception:
-        print("\nError: Main Admin could not be created. Check the database connection and migration status.")
+        print(
+            "\nError: Main Admin could not be created. "
+            "Check the database connection and migration status."
+        )
         return 1
     finally:
         db.close()
