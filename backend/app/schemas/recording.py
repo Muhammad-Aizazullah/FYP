@@ -18,6 +18,8 @@ class RecordingResponse(BaseModel):
     ended_at: datetime | None
     duration_seconds: int
     file_size_bytes: int
+    index_status: str
+    indexed_at: datetime | None
     created_at: datetime
 
 
