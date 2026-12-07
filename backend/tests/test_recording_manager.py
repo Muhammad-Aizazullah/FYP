@@ -67,6 +67,10 @@ def test_recording_manager_starts_and_stops_recording(monkeypatch, tmp_path):
     monkeypatch.setattr("app.workers.recording_manager.can_start_recording", lambda: True)
     monkeypatch.setattr("app.workers.recording_manager.get_storage_path", lambda: tmp_path)
     monkeypatch.setattr(stream_service, "get_ffmpeg_binary", lambda: "ffmpeg-test")
+    monkeypatch.setattr(
+        "app.workers.recording_manager.validate_recording_file",
+        lambda _: True,
+    )
 
     class FakeProcess:
         def __init__(self, command, **kwargs):
@@ -145,6 +149,10 @@ def test_recording_manager_enforces_four_concurrent_processes(monkeypatch, tmp_p
     monkeypatch.setattr("app.workers.recording_manager.can_start_recording", lambda: True)
     monkeypatch.setattr("app.workers.recording_manager.get_storage_path", lambda: tmp_path)
     monkeypatch.setattr(stream_service, "get_ffmpeg_binary", lambda: "ffmpeg-test")
+    monkeypatch.setattr(
+        "app.workers.recording_manager.validate_recording_file",
+        lambda _: True,
+    )
 
     class FakeProcess:
         def __init__(self, command, **kwargs):
@@ -207,3 +215,95 @@ def test_recording_manager_enforces_four_concurrent_processes(monkeypatch, tmp_p
 
     Base.metadata.drop_all(engine)
     engine.dispose()
+
+
+
+def test_recording_manager_marks_invalid_mp4_as_failed(tmp_path, monkeypatch):
+    from datetime import UTC, datetime
+    import time
+
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine, expire_on_commit=False)
+
+    output_path = tmp_path / "invalid.mp4"
+    output_path.write_bytes(b"not a valid video container")
+
+    with sessions() as db:
+        recording = Recording(
+            camera_id=None,
+            camera_name_snapshot="Test Camera",
+            file_name=output_path.name,
+            file_path=str(output_path),
+            status="recording",
+            started_at=datetime.now(UTC),
+            duration_seconds=0,
+            file_size_bytes=0,
+        )
+        db.add(recording)
+        db.commit()
+        recording_id = recording.id
+
+    monkeypatch.setattr(
+        "app.workers.recording_manager.validate_recording_file",
+        lambda _: False,
+    )
+
+    class FinishedProcess:
+        def wait(self):
+            return 0
+
+    manager = RecordingManager(sessions)
+    manager._monitor(
+        uuid4(),
+        FinishedProcess(),
+        recording_id,
+        time.monotonic() - 3,
+        output_path,
+    )
+
+    with sessions() as db:
+        saved = db.get(Recording, recording_id)
+        assert saved is not None
+        assert saved.status == "failed"
+        assert saved.file_size_bytes == len(b"not a valid video container")
+
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+
+
+def test_validate_recording_file_requires_video_and_positive_duration(
+    monkeypatch,
+    tmp_path,
+):
+    from types import SimpleNamespace
+
+    output_path = tmp_path / "valid.mp4"
+    output_path.write_bytes(b"video")
+
+    monkeypatch.setattr(stream_service, "get_ffprobe_binary", lambda: "ffprobe-test")
+    monkeypatch.setattr(
+        stream_service.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0,
+            stdout='{"streams":[{"codec_type":"video","duration":"2.5"}],"format":{}}',
+        ),
+    )
+
+    assert stream_service.validate_recording_file(output_path) is True
+
+    monkeypatch.setattr(
+        stream_service.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0,
+            stdout='{"streams":[{"codec_type":"audio","duration":"2.5"}],"format":{}}',
+        ),
+    )
+
+    assert stream_service.validate_recording_file(output_path) is False
