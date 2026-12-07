@@ -113,9 +113,13 @@ def get_search_index_status(db: Session, user: User) -> dict:
         ).subquery()
     )
 
-    frame_query = select(func.count(VideoFrameEmbedding.id)).join(
-        Recording,
-        Recording.id == VideoFrameEmbedding.recording_id,
+    frame_query = (
+        select(func.count(VideoFrameEmbedding.id))
+        .join(Recording, Recording.id == VideoFrameEmbedding.recording_id)
+        .where(
+            Recording.status == "completed",
+            Recording.index_status == "completed",
+        )
     )
     if user.role not in MANAGER_ROLES:
         frame_query = frame_query.join(
