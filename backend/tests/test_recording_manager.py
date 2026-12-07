@@ -1,5 +1,8 @@
+import time
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Event
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -219,9 +222,6 @@ def test_recording_manager_enforces_four_concurrent_processes(monkeypatch, tmp_p
 
 
 def test_recording_manager_marks_invalid_mp4_as_failed(tmp_path, monkeypatch):
-    from datetime import UTC, datetime
-    import time
-
     engine = create_engine(
         "sqlite+pysqlite://",
         connect_args={"check_same_thread": False},
@@ -280,8 +280,6 @@ def test_validate_recording_file_requires_video_and_positive_duration(
     monkeypatch,
     tmp_path,
 ):
-    from types import SimpleNamespace
-
     output_path = tmp_path / "valid.mp4"
     output_path.write_bytes(b"video")
 
