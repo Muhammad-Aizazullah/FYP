@@ -3,8 +3,8 @@ import type { AuthUser } from "./auth";
 const navigation = [
   { page: "overview", label: "Overview", icon: "overview", enabled: true },
   { page: "monitoring", label: "Live monitoring", icon: "monitoring", enabled: false },
-  { page: "cameras", label: "Cameras", icon: "camera", enabled: false },
-  { page: "recordings", label: "Recordings", icon: "recordings", enabled: false },
+  { page: "cameras", label: "Cameras", icon: "camera", enabled: true },
+  { page: "recordings", label: "Recordings", icon: "recordings", enabled: true },
   { page: "incidents", label: "Incidents", icon: "incidents", enabled: true },
   { page: "notifications", label: "Notifications", icon: "notifications", enabled: true }
 ];
