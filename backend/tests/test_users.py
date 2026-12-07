@@ -5,9 +5,11 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.core.invitations import create_invitation
-from app.core.sessions import create_session
+from app.core.sessions import create_session, hash_session_token
 from app.models.user import User
+from app.models.user_invitation import UserInvitation
 from app.models.user_session import UserSession
 
 
@@ -407,3 +409,169 @@ def test_admin_cannot_deactivate_another_admin_account(
     assert response.status_code == 404
 
     db.close()
+
+
+@pytest.fixture
+def production_settings(monkeypatch):
+    monkeypatch.setattr(
+        "app.api.v1.users.get_settings",
+        lambda: SimpleNamespace(
+            app_env="production",
+            frontend_origin="https://eyesecure.example",
+        ),
+    )
+
+
+def test_production_invitation_is_sent_by_email_without_exposing_token(
+    test_environment,
+    production_settings,
+    monkeypatch,
+):
+    sent = {}
+
+    def capture_email(**kwargs):
+        sent.update(kwargs)
+
+    monkeypatch.setattr("app.api.v1.users.send_invitation_email", capture_email)
+
+    client = test_environment["client"]
+    csrf_token = login(client, "mainadmin@example.com")
+
+    response = create_invitation_through_api(
+        client,
+        csrf_token,
+        "security_operator",
+        "emailed@example.com",
+    )
+
+    assert response.status_code == 201
+    assert response.json()["invitation_url"] is None
+    assert sent["recipient"] == "emailed@example.com"
+    assert sent["invitation_url"].startswith(
+        "https://eyesecure.example/accept-invitation?token="
+    )
+
+
+def test_failed_invitation_email_rolls_back_pending_invitation(
+    test_environment,
+    production_settings,
+    monkeypatch,
+):
+    def fail_email(**kwargs):
+        raise RuntimeError("SMTP unavailable")
+
+    monkeypatch.setattr("app.api.v1.users.send_invitation_email", fail_email)
+
+    client = test_environment["client"]
+    csrf_token = login(client, "mainadmin@example.com")
+
+    response = create_invitation_through_api(
+        client,
+        csrf_token,
+        "security_operator",
+        "emailfailure@example.com",
+    )
+
+    assert response.status_code == 503
+
+    with test_environment["session_factory"]() as db:
+        invitation = db.scalar(
+            select(UserInvitation).where(
+                UserInvitation.email == "emailfailure@example.com"
+            )
+        )
+        assert invitation is None
+
+
+def test_password_change_rotates_sessions_and_keeps_current_session_active(
+    test_environment,
+):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    settings = get_settings()
+    user = test_environment["users"]["admin"]
+
+    with test_environment["session_factory"]() as db:
+        previous_device_token = create_session(db, user.id)
+        db.commit()
+
+    response = client.post(
+        "/api/auth/change-password",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "TestPassword123!",
+            "new_password": "NewSecurePassword456!",
+        },
+    )
+
+    assert response.status_code == 200
+    assert client.get("/api/auth/me").status_code == 200
+
+    current_token = client.cookies.get(settings.session_cookie_name)
+
+    with test_environment["session_factory"]() as db:
+        sessions = db.scalars(
+            select(UserSession).where(UserSession.user_id == user.id)
+        ).all()
+        active_sessions = [session for session in sessions if session.revoked_at is None]
+
+        assert len(active_sessions) == 1
+        assert active_sessions[0].token_hash == hash_session_token(current_token)
+        assert all(
+            session.revoked_at is not None
+            for session in sessions
+            if session.token_hash != hash_session_token(current_token)
+        )
+        assert any(
+            session.token_hash == hash_session_token(previous_device_token)
+            for session in sessions
+        )
+
+
+def test_password_change_rejects_incorrect_current_password(test_environment):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+
+    response = client.post(
+        "/api/auth/change-password",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "WrongPassword123!",
+            "new_password": "NewSecurePassword456!",
+        },
+    )
+
+    assert response.status_code == 400
+    assert client.get("/api/auth/me").status_code == 200
+
+
+def test_password_change_rejects_weak_new_password(test_environment):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+
+    response = client.post(
+        "/api/auth/change-password",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "TestPassword123!",
+            "new_password": "weak",
+        },
+    )
+
+    assert response.status_code == 422
+    assert client.get("/api/auth/me").status_code == 200
+
+
+def test_password_change_requires_csrf(test_environment):
+    client = test_environment["client"]
+    login(client, "admin@example.com")
+
+    response = client.post(
+        "/api/auth/change-password",
+        json={
+            "current_password": "TestPassword123!",
+            "new_password": "NewSecurePassword456!",
+        },
+    )
+
+    assert response.status_code == 403
