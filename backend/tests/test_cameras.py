@@ -361,8 +361,8 @@ def test_manager_can_delete_camera_and_preserve_recording_history(test_environme
         recording = Recording(
             camera_id=camera_id,
             camera_name_snapshot="Historical Camera",
-            camera_location_snapshot="Inventory Room",
-            camera_description_snapshot="Main inventory camera",
+            camera_location_snapshot="Original Warehouse",
+            camera_description_snapshot="Historical camera description",
             file_name="historical.mp4",
             file_path="unused.mp4",
             status="completed",
@@ -393,8 +393,8 @@ def test_manager_can_delete_camera_and_preserve_recording_history(test_environme
         assert preserved is not None
         assert preserved.camera_id is None
         assert preserved.camera_name_snapshot == "Historical Camera"
-        assert preserved.camera_location_snapshot == "Inventory Room"
-        assert preserved.camera_description_snapshot == "Main inventory camera"
+        assert preserved.camera_location_snapshot == "Original Warehouse"
+        assert preserved.camera_description_snapshot == "Historical camera description"
 
 
 def test_operator_cannot_delete_camera(test_environment):
