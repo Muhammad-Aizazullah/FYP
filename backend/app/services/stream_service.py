@@ -85,3 +85,39 @@ def inspect_stream(stream_url: str, timeout_seconds: int = 12) -> dict:
         return {"available": False, "streams": []}
 
     return {"available": bool(streams), "streams": streams}
+
+def is_valid_recording_file(file_path: Path, timeout_seconds: int = 15) -> bool:
+    command = [
+        get_ffprobe_binary(),
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration:stream=codec_type",
+        "-of",
+        "json",
+        str(file_path),
+    ]
+
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+    if result.returncode != 0:
+        return False
+
+    try:
+        payload = json.loads(result.stdout)
+        duration = float(payload.get("format", {}).get("duration", 0))
+        streams = payload.get("streams", [])
+    except (ValueError, TypeError):
+        return False
+
+    return duration > 0 and bool(streams)
+
