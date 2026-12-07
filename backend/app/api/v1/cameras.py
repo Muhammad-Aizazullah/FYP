@@ -219,6 +219,7 @@ def list_camera_operators(
         "operator_ids": get_camera_operator_ids(db, camera_id),
     }
 
+
 @router.delete("/{camera_id}")
 def delete_camera(
     camera_id: uuid.UUID,
