@@ -53,7 +53,7 @@ export function renderApplicationShell(
           </a>
           <div class="sidebar-status">
             <span class="status-indicator"></span>
-            <span>System connected</span>
+            <span>Session authenticated</span>
           </div>
           <div class="sidebar-user">
             <div class="user-avatar">${escapeInitials(user.full_name)}</div>
