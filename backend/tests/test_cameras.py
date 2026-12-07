@@ -397,6 +397,8 @@ def test_manager_can_delete_camera_and_preserve_recordings(
         assert saved is not None
         assert saved.camera_id is None
         assert saved.camera_name_snapshot == "Historical Camera"
+        assert saved.camera_location_snapshot == "Inventory Room"
+        assert saved.camera_description_snapshot == "Main inventory camera"
 
 
 def test_manager_can_delete_camera_and_remove_recordings(
@@ -442,4 +444,18 @@ def test_manager_can_delete_camera_and_remove_recordings(
     assert not media.exists()
     with test_environment["session_factory"]() as db:
         assert db.get(Recording, recording_id) is None
+
+def test_camera_rejects_stream_type_url_mismatch(test_environment):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    payload = camera_payload()
+    payload["stream_url"] = "http://192.168.1.10/video"
+
+    response = client.post(
+        "/api/cameras",
+        headers={"X-CSRF-Token": csrf_token},
+        json=payload,
+    )
+
+    assert response.status_code == 422
 
