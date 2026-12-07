@@ -255,13 +255,15 @@ def delete_recording(
         finally:
             raise
 
+    file_removed = False
     if staged_path is not None:
         try:
             staged_path.unlink(missing_ok=True)
+            file_removed = not staged_path.exists()
         except OSError:
-            pass
+            file_removed = False
 
     return {
         "message": "Recording deleted successfully.",
-        "file_removed": staged_path is not None,
+        "file_removed": file_removed,
     }
