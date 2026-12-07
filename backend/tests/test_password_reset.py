@@ -3,7 +3,6 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
-import pytest
 from sqlalchemy import select
 
 from app.core.passwords import verify_password
