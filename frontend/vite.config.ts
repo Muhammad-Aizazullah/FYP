@@ -1,10 +1,28 @@
+import { defineConfig, loadEnv } from "vite";
 
-import { defineConfig } from "vite";
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, "../", "");
 
-export default defineConfig({
-  build: {
-    manifest: true,
-    outDir: "../backend/app/static/dist",
-    emptyOutDir: true
-  }
+  return {
+    envDir: "../",
+    server: {
+      host: "127.0.0.1",
+      port: 5173,
+      proxy: {
+        "/api": {
+          target: env.API_PROXY_TARGET || "http://127.0.0.1:8000",
+          changeOrigin: false
+        },
+        "/health": {
+          target: env.API_PROXY_TARGET || "http://127.0.0.1:8000",
+          changeOrigin: false
+        }
+      }
+    },
+    build: {
+      manifest: true,
+      outDir: "../backend/app/static/dist",
+      emptyOutDir: true
+    }
+  };
 });
