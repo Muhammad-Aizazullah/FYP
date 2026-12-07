@@ -5,10 +5,12 @@ from fastapi import FastAPI
 from app.api.v1.auth import router as auth_router
 from app.api.v1.camera_health import router as camera_health_router
 from app.api.v1.cameras import router as cameras_router
+from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.incidents import router as incidents_router
 from app.api.v1.notifications import router as notifications_router
 from app.api.v1.recordings import router as recordings_router
 from app.api.v1.storage import router as storage_router
+from app.api.v1.system_settings import router as system_settings_router
 from app.api.v1.users import router as users_router
 from app.core.config import get_settings
 from app.db.session import SessionLocal
@@ -53,9 +55,11 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(cameras_router)
+app.include_router(dashboard_router)
 app.include_router(camera_health_router)
 app.include_router(recordings_router)
 app.include_router(storage_router)
+app.include_router(system_settings_router)
 app.include_router(notifications_router)
 app.include_router(incidents_router)
 
