@@ -1,12 +1,12 @@
 import type { AuthUser } from "./auth";
 
 const navigation = [
-  { label: "Overview", icon: "overview", active: true },
-  { label: "Live monitoring", icon: "monitoring" },
-  { label: "Cameras", icon: "camera" },
-  { label: "Recordings", icon: "recordings" },
-  { label: "Incidents", icon: "incidents" },
-  { label: "Notifications", icon: "notifications" }
+  { page: "overview", label: "Overview", icon: "overview", enabled: true },
+  { page: "monitoring", label: "Live monitoring", icon: "monitoring", enabled: false },
+  { page: "cameras", label: "Cameras", icon: "camera", enabled: false },
+  { page: "recordings", label: "Recordings", icon: "recordings", enabled: false },
+  { page: "incidents", label: "Incidents", icon: "incidents", enabled: true },
+  { page: "notifications", label: "Notifications", icon: "notifications", enabled: true }
 ];
 
 function icon(name: string): string {
@@ -37,9 +37,10 @@ export function renderApplicationShell(
         <div class="sidebar-section-label">WORKSPACE</div>
         <nav class="primary-nav" aria-label="Main navigation">
           ${navigation.map((item) => `
-            <a class="nav-item ${item.active ? "is-active" : "is-disabled"}"
-               href="${item.active ? "#overview" : "#"}"
-               ${item.active ? 'aria-current="page"' : 'aria-disabled="true" tabindex="-1"'}>
+            <a class="nav-item ${item.page === "overview" ? "is-active" : ""} ${item.enabled ? "" : "is-disabled"}"
+               data-page="${item.page}"
+               href="${item.enabled ? `#${item.page}` : "#"}"
+               ${item.enabled ? "" : 'aria-disabled="true" tabindex="-1"'}>
               <span class="nav-icon">${icon(item.icon)}</span>
               <span>${item.label}</span>
               ${item.label === "Incidents" ? '<span class="nav-live-dot"></span>' : ""}
@@ -69,7 +70,7 @@ export function renderApplicationShell(
       </aside>
       <main class="main-area">
         <header class="topbar">
-          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong>Overview</strong></div>
+          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong id="current-page-label">Overview</strong></div>
           <div class="topbar-right">
             <span class="topbar-date" id="current-date"></span>
             <span class="topbar-separator"></span>
