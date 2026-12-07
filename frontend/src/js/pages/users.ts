@@ -40,13 +40,18 @@ export async function renderUsers(target: HTMLElement, currentUser: AuthUser): P
         <div class="invite-actions"><button class="button button-secondary" data-cancel type="button">Cancel</button><button class="button button-primary" type="submit">Send invitation</button></div>
       </form>
       <section class="panel user-list-panel">
-        <div class="panel-heading"><div><span class="eyebrow">TEAM DIRECTORY</span><h2>Accounts</h2></div><span class="panel-meta">${users.length} users</span></div>
+        <div class="panel-heading"><div><span class="eyebrow">TEAM DIRECTORY</span><h2>Accounts</h2></div><span class="panel-meta" id="user-count">${users.length} users</span></div>
+        <div class="user-filters">
+          <label>Search<input id="user-search" type="search" placeholder="Search name or email"></label>
+          <label>Role<select id="user-role-filter"><option value="">All roles</option><option value="admin">Admin</option><option value="security_operator">Security operator</option></select></label>
+          <label>Status<select id="user-status-filter"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+        </div>
         <div class="user-table-wrap">
           <table class="recording-table user-table">
             <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th><th>Access</th></tr></thead>
             <tbody>
               ${users.map((user) => `
-                <tr>
+                <tr data-user-row data-name="${escapeHtml(user.full_name.toLowerCase())}" data-email="${escapeHtml(user.email.toLowerCase())}" data-role="${escapeHtml(user.role)}" data-status="${user.is_active ? "active" : "inactive"}">
                   <td><strong>${escapeHtml(user.full_name)}</strong><small>${escapeHtml(user.email)}</small></td>
                   <td>${escapeHtml(formatRole(user.role))}</td>
                   <td><span class="user-status ${user.is_active ? "user-active" : "user-inactive"}">${user.is_active ? "Active" : "Inactive"}</span></td>
@@ -57,6 +62,7 @@ export async function renderUsers(target: HTMLElement, currentUser: AuthUser): P
             </tbody>
           </table>
         </div>
+        <div class="user-filter-empty" id="user-filter-empty" hidden>No users match these filters.</div>
       </section>
     `;
 
@@ -87,21 +93,45 @@ export async function renderUsers(target: HTMLElement, currentUser: AuthUser): P
             role: formData.get("role")
           })
         });
-        result.textContent = invitation.invitation_url
-          ? `${invitation.message} Invitation link: ${invitation.invitation_url}`
-          : `${invitation.message} Email sent to the invited user.`;
+        result.innerHTML = invitation.invitation_url
+          ? `${escapeHtml(invitation.message)} <a href="${escapeHtml(invitation.invitation_url)}" target="_blank" rel="noopener noreferrer">Open invitation link</a>`
+          : `${escapeHtml(invitation.message)} Email sent to the invited user.`;
         result.classList.add("message-success");
-        button.textContent = "Invitation sent";
+        button.disabled = false;
+        button.textContent = "Send another invitation";
       } catch (error) {
         result.textContent = error instanceof Error ? error.message : "Invitation could not be sent.";
         button.disabled = false;
       }
     });
 
+    const applyUserFilters = (): void => {
+      const search = (target.querySelector<HTMLInputElement>("#user-search")?.value ?? "").trim().toLowerCase();
+      const role = target.querySelector<HTMLSelectElement>("#user-role-filter")?.value ?? "";
+      const status = target.querySelector<HTMLSelectElement>("#user-status-filter")?.value ?? "";
+      let visible = 0;
+      target.querySelectorAll<HTMLTableRowElement>("[data-user-row]").forEach((row) => {
+        const matches = (!search || row.dataset.name?.includes(search) || row.dataset.email?.includes(search))
+          && (!role || row.dataset.role === role)
+          && (!status || row.dataset.status === status);
+        row.hidden = !matches;
+        if (matches) visible += 1;
+      });
+      const count = target.querySelector<HTMLElement>("#user-count");
+      const empty = target.querySelector<HTMLElement>("#user-filter-empty");
+      if (count) count.textContent = `${visible} of ${users.length} users`;
+      if (empty) empty.hidden = visible !== 0;
+    };
+    target.querySelector<HTMLInputElement>("#user-search")?.addEventListener("input", applyUserFilters);
+    target.querySelector<HTMLSelectElement>("#user-role-filter")?.addEventListener("change", applyUserFilters);
+    target.querySelector<HTMLSelectElement>("#user-status-filter")?.addEventListener("change", applyUserFilters);
+
     target.querySelectorAll<HTMLButtonElement>("[data-user-id]").forEach((button) => {
       button.addEventListener("click", async () => {
         const userId = button.dataset.userId;
         if (!userId) return;
+        const isDeactivation = button.dataset.active === "true";
+        if (isDeactivation && !window.confirm("Deactivate this account? Its active sessions will be revoked.")) return;
         button.disabled = true;
         try {
           await apiRequest(`/api/users/${encodeURIComponent(userId)}/status`, {
