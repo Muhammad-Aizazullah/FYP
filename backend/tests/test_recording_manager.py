@@ -66,6 +66,10 @@ def test_recording_manager_starts_and_stops_recording(monkeypatch, tmp_path):
     monkeypatch.setattr("app.workers.recording_manager.can_start_recording", lambda: True)
     monkeypatch.setattr("app.workers.recording_manager.get_storage_path", lambda: tmp_path)
     monkeypatch.setattr(stream_service, "get_ffmpeg_binary", lambda: "ffmpeg-test")
+    monkeypatch.setattr(
+        "app.workers.recording_manager.is_valid_recording_file",
+        lambda file_path: True,
+    )
 
     class FakeProcess:
         def __init__(self, command, **kwargs):
@@ -113,6 +117,7 @@ def test_recording_manager_starts_and_stops_recording(monkeypatch, tmp_path):
 
     Base.metadata.drop_all(engine)
     engine.dispose()
+
 
 def test_recording_manager_enforces_four_process_limit(monkeypatch, tmp_path):
     engine = create_engine(
