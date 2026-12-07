@@ -1,7 +1,6 @@
 import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from pathlib import Path
 
 from app.models.recording import Recording
 from app.services import storage_service
