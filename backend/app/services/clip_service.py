@@ -72,7 +72,10 @@ class CLIPEmbeddingService:
 
     def embed_images(self, image_paths: list[Path]):
         self._load()
-        from PIL import Image
+        try:
+            from PIL import Image
+        except ImportError as exc:
+            raise RuntimeError("Pillow is not installed. Install the backend ai extra.") from exc
 
         images = []
         for image_path in image_paths:
@@ -87,7 +90,10 @@ class CLIPEmbeddingService:
 
     def embed_image_bytes(self, image_bytes: bytes):
         self._load()
-        from PIL import Image
+        try:
+            from PIL import Image
+        except ImportError as exc:
+            raise RuntimeError("Pillow is not installed. Install the backend ai extra.") from exc
 
         with Image.open(BytesIO(image_bytes)) as image:
             if image.format not in {"JPEG", "PNG", "WEBP"}:
