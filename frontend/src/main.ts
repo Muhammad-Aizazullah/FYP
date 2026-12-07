@@ -22,6 +22,7 @@ import { renderUsers } from "./js/pages/users";
 import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
 import { renderStorage } from "./js/pages/storage";
+import { disconnectAllPlayers, renderMonitoring } from "./js/pages/monitoring";
 import {
   renderAcceptInvitation,
   renderForgotPassword,
@@ -48,6 +49,7 @@ function showWorkspace(user: AuthUser): void {
 
   const pageLabels: Record<string, string> = {
     overview: "Overview",
+    monitoring: "Live monitoring",
     cameras: "Cameras",
     recordings: "Recordings",
     storage: "Storage",
@@ -61,6 +63,7 @@ function showWorkspace(user: AuthUser): void {
   const renderCurrentPage = (): void => {
     const requestedPage = window.location.hash.replace("#", "") || "overview";
     const selectedPage = pageLabels[requestedPage] ? requestedPage : "overview";
+    if (selectedPage !== "monitoring") disconnectAllPlayers();
     root.querySelectorAll<HTMLAnchorElement>(".nav-item[data-page]").forEach((link) => {
       const active = link.dataset.page === selectedPage;
       link.classList.toggle("is-active", active);
@@ -71,7 +74,9 @@ function showWorkspace(user: AuthUser): void {
     const label = root.querySelector<HTMLElement>("#current-page-label");
     if (label) label.textContent = pageLabels[selectedPage];
 
-    if (selectedPage === "cameras") {
+    if (selectedPage === "monitoring") {
+      void renderMonitoring(page, user);
+    } else if (selectedPage === "cameras") {
       void renderCameras(page, user);
     } else if (selectedPage === "recordings") {
       void renderRecordings(page);
