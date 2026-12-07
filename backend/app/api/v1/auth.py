@@ -10,7 +10,6 @@ from app.core.authentication import authenticate_user
 from app.core.config import get_settings
 from app.core.csrf import create_csrf_token, verify_csrf_token
 from app.core.passwords import hash_password, verify_password
-from app.core.sessions import hash_session_token
 from app.core.login_rate_limit import (
     build_login_rate_limit_key,
     clear_login_rate_limit,
