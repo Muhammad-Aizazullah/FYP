@@ -33,6 +33,10 @@ def get_system_settings(
             "reserve_gb": settings.storage_reserve_gb,
             "retention_days": min(14, max(1, settings.recording_retention_days)),
         },
+        "management": {
+            "editable_in_app": False,
+            "source": "deployment_environment",
+        },
         "email": {
             "delivery_configured": bool(
                 settings.smtp_host and settings.smtp_from_email
