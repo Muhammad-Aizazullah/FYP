@@ -90,6 +90,10 @@ class CLIPEmbeddingService:
         from PIL import Image
 
         with Image.open(BytesIO(image_bytes)) as image:
+            if image.format not in {"JPEG", "PNG", "WEBP"}:
+                raise ValueError("Unsupported image format.")
+            if image.width * image.height > 25_000_000:
+                raise ValueError("Image dimensions exceed the supported limit.")
             rgb_image = image.convert("RGB")
 
         with self._lock, self._torch.inference_mode():
