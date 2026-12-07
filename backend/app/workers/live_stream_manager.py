@@ -126,7 +126,9 @@ class LiveStreamManager:
             return False
 
         with self._lock:
-            self._cleanup_locked(camera_id)
+            current = self._processes.get(camera_id)
+            if current is not None and current[0] is process:
+                self._cleanup_locked(camera_id)
 
         return True
 
