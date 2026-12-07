@@ -90,7 +90,7 @@ class RecordingIndexWorker:
             )
             self._thread.start()
 
-    def stop(self, timeout_seconds: int = 5) -> None:
+    def stop(self, timeout_seconds: int = 120) -> None:
         self._stop_event.set()
         thread = self._thread
         if thread and thread is not threading.current_thread():
