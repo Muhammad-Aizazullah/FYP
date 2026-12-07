@@ -50,7 +50,10 @@ def test_password_reset_sends_email_and_stores_only_token_hash(
         stored = db.scalar(select(PasswordResetToken))
         assert stored is not None
         assert stored.token_hash != reset_token
-        assert stored.expires_at > datetime.now(UTC)
+        expires_at = stored.expires_at
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        assert expires_at > datetime.now(UTC)
 
 
 def test_password_reset_request_does_not_reveal_unknown_email(test_environment):
