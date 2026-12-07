@@ -6,6 +6,9 @@ import "./css/pages/login.css";
 import "./css/pages/dashboard.css";
 import "./css/pages/cameras.css";
 import "./css/pages/recordings.css";
+import "./css/pages/users.css";
+import "./css/pages/settings.css";
+import "./css/pages/profile.css";
 
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { renderApplicationShell } from "./js/core/sidebar";
