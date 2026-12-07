@@ -73,9 +73,6 @@ class CLIPEmbeddingService:
                 return self._normalize(features)[0]
 
     def embed_images(self, image_paths: list[Path]):
-        with ai_processing_lock:
-            with ai_processing_lock:
-            self._load()
         try:
             from PIL import Image
         except ImportError as exc:
@@ -86,14 +83,15 @@ class CLIPEmbeddingService:
             with Image.open(image_path) as image:
                 images.append(image.convert("RGB"))
 
-        with ai_processing_lock, self._lock, self._torch.inference_mode():
-            inputs = self._processor(images=images, return_tensors="pt")
-            pixel_values = inputs["pixel_values"].to(self._device)
-            features = self._model.get_image_features(pixel_values=pixel_values)
-            return self._normalize(features)
+        with ai_processing_lock:
+            self._load()
+            with self._lock, self._torch.inference_mode():
+                inputs = self._processor(images=images, return_tensors="pt")
+                pixel_values = inputs["pixel_values"].to(self._device)
+                features = self._model.get_image_features(pixel_values=pixel_values)
+                return self._normalize(features)
 
     def embed_image_bytes(self, image_bytes: bytes):
-        self._load()
         try:
             from PIL import Image
         except ImportError as exc:
@@ -106,11 +104,13 @@ class CLIPEmbeddingService:
                 raise ValueError("Image dimensions exceed the supported limit.")
             rgb_image = image.convert("RGB")
 
-        with ai_processing_lock, self._lock, self._torch.inference_mode():
-            inputs = self._processor(images=[rgb_image], return_tensors="pt")
-            pixel_values = inputs["pixel_values"].to(self._device)
-            features = self._model.get_image_features(pixel_values=pixel_values)
-            return self._normalize(features)[0]
+        with ai_processing_lock:
+            self._load()
+            with self._lock, self._torch.inference_mode():
+                inputs = self._processor(images=[rgb_image], return_tensors="pt")
+                pixel_values = inputs["pixel_values"].to(self._device)
+                features = self._model.get_image_features(pixel_values=pixel_values)
+                return self._normalize(features)[0]
 
     def _normalize(self, features):
         normalized = self._torch.nn.functional.normalize(features, p=2, dim=-1)
