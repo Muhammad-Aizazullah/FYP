@@ -113,3 +113,82 @@ def test_recording_manager_starts_and_stops_recording(monkeypatch, tmp_path):
 
     Base.metadata.drop_all(engine)
     engine.dispose()
+
+def test_recording_manager_enforces_four_process_limit(monkeypatch, tmp_path):
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine, expire_on_commit=False)
+
+    camera_ids = []
+    with sessions() as db:
+        for index in range(5):
+            camera = Camera(
+                name=f"Camera {index}",
+                location="Test Room",
+                description="Test",
+                stream_type="rtsp",
+                stream_url=f"rtsp://camera{index}.local/stream",
+                is_active=True,
+                created_by=uuid4(),
+            )
+            db.add(camera)
+            db.flush()
+            camera_ids.append(camera.id)
+        db.commit()
+
+    monkeypatch.setattr("app.workers.recording_manager.can_start_recording", lambda: True)
+    monkeypatch.setattr("app.workers.recording_manager.get_storage_path", lambda: tmp_path)
+    monkeypatch.setattr(stream_service, "get_ffmpeg_binary", lambda: "ffmpeg-test")
+
+    class FakeProcess:
+        def __init__(self, command, **kwargs):
+            self.finished = Event()
+            self.stdin = self
+            self.returncode = None
+            Path(command[-1]).write_bytes(b"video")
+
+        def write(self, value):
+            self.finished.set()
+
+        def flush(self):
+            return None
+
+        def poll(self):
+            return self.returncode
+
+        def wait(self, timeout=None):
+            if not self.finished.wait(timeout):
+                raise TimeoutError
+            self.returncode = 0
+            return 0
+
+        def terminate(self):
+            self.returncode = 1
+            self.finished.set()
+
+        def kill(self):
+            self.returncode = -9
+            self.finished.set()
+
+    manager = RecordingManager(sessions, FakeProcess, max_concurrent_recordings=4)
+    for camera_id in camera_ids[:4]:
+        with sessions() as db:
+            manager.start(db.get(Camera, camera_id))
+
+    with sessions() as db:
+        try:
+            manager.start(db.get(Camera, camera_ids[4]))
+        except ValueError as exc:
+            assert "maximum of 4" in str(exc)
+        else:
+            raise AssertionError("A fifth recording process should be rejected.")
+
+    assert len(manager.active_recordings()) == 4
+    manager.stop_all()
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+
