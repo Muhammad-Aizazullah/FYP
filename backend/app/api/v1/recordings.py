@@ -230,29 +230,18 @@ def delete_recording(
             detail="Recording file not found.",
         ) from None
 
-    if not file_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Recording file not found.",
+    staged_path = None
+    if file_path.is_file():
+        staged_path = file_path.with_name(
+            f".{file_path.name}.deleting-{uuid.uuid4().hex}"
         )
-
-    if not file_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Recording file not found.",
-        )
-
-    staged_path = file_path.with_name(
-        f".{file_path.name}.deleting-{uuid.uuid4().hex}"
-    )
-
-    try:
-        file_path.replace(staged_path)
-    except OSError:
-        raise HTTPException(
-            status_code=500,
-            detail="Could not stage the recording file for deletion.",
-        ) from None
+        try:
+            file_path.replace(staged_path)
+        except OSError:
+            raise HTTPException(
+                status_code=500,
+                detail="Could not stage the recording file for deletion.",
+            ) from None
 
     db.delete(recording)
 
@@ -261,14 +250,18 @@ def delete_recording(
     except Exception:
         db.rollback()
         try:
-            if staged_path.exists():
+            if staged_path is not None and staged_path.exists():
                 staged_path.replace(file_path)
         finally:
             raise
 
-    try:
-        staged_path.unlink(missing_ok=True)
-    except OSError:
-        pass
+    if staged_path is not None:
+        try:
+            staged_path.unlink(missing_ok=True)
+        except OSError:
+            pass
 
-    return {"message": "Recording deleted successfully."}
+    return {
+        "message": "Recording deleted successfully.",
+        "file_removed": staged_path is not None,
+    }
