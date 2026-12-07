@@ -1,4 +1,5 @@
 from app.models.camera import Camera
+from app.models.detection_event import DetectionEvent
 from app.models.camera_permission import CameraPermission
 from app.models.incident import Incident
 from app.models.login_rate_limit import LoginRateLimit
@@ -12,6 +13,7 @@ from app.models.video_frame_embedding import VideoFrameEmbedding
 
 __all__ = [
     "Camera",
+    "DetectionEvent",
     "CameraPermission",
     "Incident",
     "LoginRateLimit",
