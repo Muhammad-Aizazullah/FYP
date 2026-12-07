@@ -9,8 +9,8 @@ from app.core.config import get_settings
 from app.core.invitations import create_invitation
 from app.core.sessions import create_session, hash_session_token
 from app.models.user import User
-from app.models.user_session import UserSession
 from app.models.user_invitation import UserInvitation
+from app.models.user_session import UserSession
 
 
 def login(client, email):
