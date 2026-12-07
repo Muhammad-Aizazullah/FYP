@@ -11,11 +11,10 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY backend/pyproject.toml /app/backend/pyproject.toml
-RUN pip install --no-cache-dir /app/backend
-
 COPY backend/app /app/backend/app
 COPY backend/alembic /app/backend/alembic
 COPY backend/alembic.ini /app/backend/alembic.ini
+RUN pip install --no-cache-dir /app/backend
 
 RUN useradd --system --uid 10001 --create-home eyesecure \
     && mkdir -p /var/lib/eyesecure \
