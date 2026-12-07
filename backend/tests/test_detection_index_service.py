@@ -111,6 +111,7 @@ def test_detection_index_failure_removes_partial_events(
         "validate_storage_file_path",
         lambda value: Path(value),
     )
+    monkeypatch.setattr(detection_index_service, "DETECTION_BATCH_SIZE", 1)
 
     def fail_after_one():
         yield {
