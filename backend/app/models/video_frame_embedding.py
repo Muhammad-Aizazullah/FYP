@@ -8,8 +8,8 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     String,
-    Uuid,
     UniqueConstraint,
+    Uuid,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
