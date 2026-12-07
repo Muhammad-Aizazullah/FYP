@@ -25,6 +25,25 @@ class ChangePasswordRequest(BaseModel):
         return value
 
 
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+
+class PasswordResetConfirmRequest(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
+    new_password: str = Field(min_length=1)
+
+    @field_validator("new_password")
+    @classmethod
+    def check_password_policy(cls, value: str) -> str:
+        errors = validate_password(value)
+
+        if errors:
+            raise ValueError(" ".join(errors))
+
+        return value
+
+
 class UserResponse(BaseModel):
     id: uuid.UUID
     full_name: str
