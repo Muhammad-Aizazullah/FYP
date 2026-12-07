@@ -44,3 +44,13 @@ export async function confirmPasswordReset(
     body: JSON.stringify({ token, new_password: newPassword })
   });
 }
+
+export async function acceptInvitation(
+  token: string,
+  password: string
+): Promise<AuthUser> {
+  return apiRequest<AuthUser>("/api/users/accept-invitation", {
+    method: "POST",
+    body: JSON.stringify({ token, password })
+  });
+}
