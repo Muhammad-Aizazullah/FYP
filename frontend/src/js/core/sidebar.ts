@@ -2,7 +2,7 @@ import type { AuthUser } from "./auth";
 
 const navigation = [
   { page: "overview", label: "Overview", icon: "overview", enabled: true },
-  { page: "monitoring", label: "Live monitoring", icon: "monitoring", enabled: false },
+  { page: "monitoring", label: "Live monitoring", icon: "monitoring", enabled: true },
   { page: "cameras", label: "Cameras", icon: "camera", enabled: true },
   { page: "recordings", label: "Recordings", icon: "recordings", enabled: true },
   { page: "storage", label: "Storage", icon: "storage", enabled: true },
