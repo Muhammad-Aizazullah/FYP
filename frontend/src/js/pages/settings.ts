@@ -20,6 +20,13 @@ interface SystemSettings {
   email: {
     delivery_configured: boolean;
   };
+  ai: {
+    indexing_enabled: boolean;
+    model_id: string;
+    frame_interval_seconds: number;
+    maximum_frames_per_recording: number;
+    maximum_upload_mb: number;
+  };
 }
 
 export async function renderSettings(target: HTMLElement): Promise<void> {
@@ -50,6 +57,14 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
         <section class="panel settings-card">
           <div class="panel-heading"><div><span class="eyebrow">EMAIL DELIVERY</span><h2>SMTP configuration</h2></div><span class="settings-state ${data.email.delivery_configured ? "settings-good" : "settings-warning"}">${data.email.delivery_configured ? "Configured" : "Not configured"}</span></div>
           <p class="settings-description">${data.email.delivery_configured ? "The required SMTP host and sender address are present. Send a test invitation and password reset before production release." : "SMTP host or sender address is missing. Invitation and password reset email delivery is not ready."}</p>
+        </section>
+        <section class="panel settings-card">
+          <div class="panel-heading"><div><span class="eyebrow">LOCAL AI</span><h2>Semantic indexing</h2></div><span class="settings-state ${data.ai.indexing_enabled ? "settings-good" : "settings-warning"}">${data.ai.indexing_enabled ? "Enabled" : "Disabled"}</span></div>
+          ${settingRow("CLIP model", data.ai.model_id)}
+          ${settingRow("Frame sampling", `Every ${data.ai.frame_interval_seconds} seconds`)}
+          ${settingRow("Frame limit per recording", String(data.ai.maximum_frames_per_recording))}
+          ${settingRow("Image upload limit", `${data.ai.maximum_upload_mb} MB`)}
+          <p class="settings-description">AI inference runs locally. Enable indexing and install the optional AI dependencies to activate text and image search.</p>
         </section>
       </div>
       <div class="settings-readonly"><span>Read-only configuration</span><p>These values are managed through the deployment environment. They cannot be edited from this screen.</p></div>
