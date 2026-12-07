@@ -1,0 +1,263 @@
+import { apiRequest } from "../core/api";
+import type { AuthUser } from "../core/auth";
+
+interface CameraItem {
+  id: string;
+  name: string;
+  location: string | null;
+  description: string | null;
+  is_active: boolean;
+}
+
+interface CameraHealth {
+  camera_id: string;
+  status: string;
+}
+
+interface LiveStatus {
+  camera_id: string;
+  is_live: boolean;
+  playlist_ready: boolean;
+  started_at: string | null;
+}
+
+interface HlsPlayer {
+  loadSource(source: string): void;
+  attachMedia(media: HTMLMediaElement): void;
+  destroy(): void;
+  on(event: string, listener: (...args: unknown[]) => void): void;
+}
+
+interface HlsConstructor {
+  new (): HlsPlayer;
+  isSupported(): boolean;
+  Events: { ERROR: string };
+}
+
+declare global {
+  interface Window {
+    Hls?: HlsConstructor;
+  }
+}
+
+const managerRoles = new Set(["main_admin", "admin"]);
+const players = new Map<string, HlsPlayer>();
+
+export function disconnectAllPlayers(): void {
+  for (const player of players.values()) {
+    player.destroy();
+  }
+  players.clear();
+}
+
+export async function renderMonitoring(
+  target: HTMLElement,
+  user: AuthUser
+): Promise<void> {
+  disconnectAllPlayers();
+  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Connecting to camera network</span></div>';
+
+  try {
+    const [cameras, healthResponse] = await Promise.all([
+      apiRequest<CameraItem[]>("/api/cameras"),
+      apiRequest<{ items: CameraHealth[] }>("/api/cameras/health")
+    ]);
+    const health = new Map(healthResponse.items.map((item) => [item.camera_id, item]));
+    const statuses = await Promise.all(
+      cameras.map((camera) =>
+        apiRequest<LiveStatus>(`/api/cameras/${encodeURIComponent(camera.id)}/live/status`)
+      )
+    );
+    const liveStatuses = new Map(statuses.map((item) => [item.camera_id, item]));
+    const canStop = managerRoles.has(user.role);
+
+    target.innerHTML = `
+      <div class="page-heading">
+        <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
+        <button class="button button-secondary" data-refresh type="button">Refresh</button>
+      </div>
+      <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity.</div>
+      <section class="monitoring-grid">
+        ${cameras.length ? cameras.map((camera) => {
+          const cameraHealth = health.get(camera.id)?.status ?? "unknown";
+          const live = liveStatuses.get(camera.id);
+          return `
+            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}">
+              <div class="monitor-card-heading">
+                <div><h2>${escapeHtml(camera.name)}</h2><span>${escapeHtml(camera.location ?? "Location not set")}</span></div>
+                <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
+              </div>
+              <div class="monitor-video-wrap">
+                <video class="monitor-video" controls muted playsinline preload="none" hidden></video>
+                <div class="monitor-placeholder">
+                  <span class="monitor-placeholder-icon">◎</span>
+                  <strong>${live?.is_live ? "Stream is running" : "Camera not connected"}</strong>
+                  <span>${live?.is_live ? (live.playlist_ready ? "Ready to view" : "Preparing live feed") : "Connect to start a live session"}</span>
+                </div>
+              </div>
+              <div class="monitor-card-footer">
+                <span class="monitor-live-state ${live?.is_live ? "is-live" : ""}"><i></i>${live?.is_live ? "Live stream active" : "Not streaming"}</span>
+                <div class="monitor-actions">
+                  <button class="button button-primary" data-connect="${escapeHtml(camera.id)}" type="button" ${camera.is_active ? "" : "disabled"}>${live?.is_live ? "View stream" : "Start live"}</button>
+                  <button class="button button-secondary" data-disconnect="${escapeHtml(camera.id)}" type="button" hidden>Disconnect</button>
+                  ${canStop && live?.is_live ? `<button class="text-button" data-stop="${escapeHtml(camera.id)}" type="button">Stop stream</button>` : ""}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("") : '<div class="empty-state">No cameras are assigned to your account.</div>'}
+      </section>
+    `;
+
+    target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
+      void renderMonitoring(target, user);
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-connect]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const cameraId = button.dataset.connect;
+        if (!cameraId) return;
+        button.disabled = true;
+        try {
+          const status = liveStatuses.get(cameraId);
+          if (!status?.is_live) {
+            await apiRequest(`/api/cameras/${encodeURIComponent(cameraId)}/live/start`, {
+              method: "POST"
+            });
+          }
+          const ready = await waitForPlaylist(cameraId);
+          if (!ready) {
+            throw new Error("The camera stream did not become ready. Check the camera connection and FFmpeg.");
+          }
+          const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+          const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
+          if (!card || !video) return;
+          await attachLivePlayer(cameraId, video);
+          card.querySelector<HTMLElement>(".monitor-placeholder")?.setAttribute("hidden", "");
+          video.hidden = false;
+          const disconnect = card.querySelector<HTMLButtonElement>("[data-disconnect]");
+          if (disconnect) disconnect.hidden = false;
+          button.textContent = "Connected";
+        } catch (error) {
+          showCardError(target, cameraId, error);
+          button.disabled = false;
+        }
+      });
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-disconnect]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const cameraId = button.dataset.disconnect;
+        if (!cameraId) return;
+        disconnectPlayer(cameraId);
+        const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+        const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
+        if (video) {
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          video.hidden = true;
+        }
+        card?.querySelector<HTMLElement>(".monitor-placeholder")?.removeAttribute("hidden");
+        button.hidden = true;
+        const connect = card?.querySelector<HTMLButtonElement>("[data-connect]");
+        if (connect) {
+          connect.disabled = false;
+          connect.textContent = "View stream";
+        }
+      });
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-stop]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const cameraId = button.dataset.stop;
+        if (!cameraId) return;
+        button.disabled = true;
+        try {
+          await apiRequest(`/api/cameras/${encodeURIComponent(cameraId)}/live/stop`, {
+            method: "POST"
+          });
+          disconnectPlayer(cameraId);
+          await renderMonitoring(target, user);
+        } catch (error) {
+          showCardError(target, cameraId, error);
+          button.disabled = false;
+        }
+      });
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Live monitoring could not be loaded.";
+    target.innerHTML = `<div class="error-panel"><strong>Unable to load live monitoring</strong><p>${escapeHtml(message)}</p><button class="button button-secondary" data-retry type="button">Try again</button></div>`;
+    target.querySelector<HTMLButtonElement>("[data-retry]")?.addEventListener("click", () => {
+      void renderMonitoring(target, user);
+    });
+  }
+}
+
+async function waitForPlaylist(cameraId: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const status = await apiRequest<LiveStatus>(
+      `/api/cameras/${encodeURIComponent(cameraId)}/live/status`
+    );
+    if (!status.is_live) return false;
+    if (status.playlist_ready) return true;
+    await new Promise((resolve) => window.setTimeout(resolve, 500));
+  }
+  return false;
+}
+
+async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Promise<void> {
+  const playlistUrl = `/api/cameras/${encodeURIComponent(cameraId)}/live/playlist.m3u8`;
+
+  if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = playlistUrl;
+    await video.play().catch(() => undefined);
+    return;
+  }
+
+  const Hls = window.Hls;
+  if (!Hls || !Hls.isSupported()) {
+    throw new Error("This browser cannot play HLS video. Refresh the page and check the HLS player library.");
+  }
+
+  const player = new Hls();
+  players.set(cameraId, player);
+  player.loadSource(playlistUrl);
+  player.attachMedia(video);
+  player.on(Hls.Events.ERROR, () => {
+    const card = document.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+    const placeholder = card?.querySelector<HTMLElement>(".monitor-placeholder");
+    if (placeholder) placeholder.textContent = "The live stream encountered an error.";
+  });
+  await video.play().catch(() => undefined);
+}
+
+function disconnectPlayer(cameraId: string): void {
+  players.get(cameraId)?.destroy();
+  players.delete(cameraId);
+}
+
+function showCardError(target: HTMLElement, cameraId: string, error: unknown): void {
+  const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+  const placeholder = card?.querySelector<HTMLElement>(".monitor-placeholder");
+  if (placeholder) {
+    const message = error instanceof Error ? error.message : "Live stream could not be started.";
+    placeholder.innerHTML = `<strong>Stream unavailable</strong><span>${escapeHtml(message)}</span>`;
+    placeholder.removeAttribute("hidden");
+  }
+}
+
+function formatStatus(value: string): string {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  };
+  return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
+}
