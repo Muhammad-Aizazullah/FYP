@@ -81,13 +81,25 @@ def validate_recording_file(file_path: Path, timeout_seconds: int = 15) -> bool:
     except (TypeError, ValueError):
         return False
 
-    streams = payload.get("streams", [])
-    if not any(stream.get("codec_type") == "video" for stream in streams):
+    if not isinstance(payload, dict):
         return False
 
-    format_duration = payload.get("format", {}).get("duration")
+    streams = payload.get("streams", [])
+    if not isinstance(streams, list):
+        return False
+
+    video_streams = [
+        stream
+        for stream in streams
+        if isinstance(stream, dict) and stream.get("codec_type") == "video"
+    ]
+    if not video_streams:
+        return False
+
+    format_data = payload.get("format")
+    format_duration = format_data.get("duration") if isinstance(format_data, dict) else None
     durations = [format_duration]
-    durations.extend(stream.get("duration") for stream in streams)
+    durations.extend(stream.get("duration") for stream in video_streams)
     for duration in durations:
         try:
             if float(duration) > 0:
