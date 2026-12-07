@@ -21,6 +21,7 @@ import { renderUsers } from "./js/pages/users";
 import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
 import {
+  renderAcceptInvitation,
   renderForgotPassword,
   renderLogin,
   renderResetPassword
@@ -105,6 +106,16 @@ async function boot(): Promise<void> {
 
   if (path === "/forgot-password") {
     renderForgotPassword(root);
+    return;
+  }
+
+  if (path === "/accept-invitation") {
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) {
+      renderLogin(root, () => window.location.assign("/"));
+      return;
+    }
+    renderAcceptInvitation(root, token);
     return;
   }
 
