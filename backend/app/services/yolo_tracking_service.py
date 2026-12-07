@@ -2,6 +2,7 @@ import math
 import threading
 from pathlib import Path
 
+from app.core.ai_runtime import ai_processing_lock
 from app.core.config import get_settings
 
 
@@ -46,7 +47,8 @@ class YOLOTrackingService:
             self._model = model
 
     def detect_video(self, video_path: Path):
-        self._load()
+        with ai_processing_lock:
+            self._load()
         settings = get_settings()
 
         capture = self._cv2.VideoCapture(str(video_path))
@@ -73,52 +75,62 @@ class YOLOTrackingService:
         frame_stride = max(1, maximum_stride, interval_stride)
 
         with self._lock:
-            results = self._model.track(
-                source=str(video_path),
-                tracker="bytetrack.yaml",
-                conf=settings.object_detection_confidence,
-                vid_stride=frame_stride,
-                stream=True,
-                verbose=False,
-                persist=False,
+            results = iter(
+                self._model.track(
+                    source=str(video_path),
+                    tracker="bytetrack.yaml",
+                    conf=settings.object_detection_confidence,
+                    vid_stride=frame_stride,
+                    stream=True,
+                    verbose=False,
+                    persist=False,
+                )
             )
 
-            for frame_number, result in enumerate(results):
+            frame_number = 0
+            while True:
+                try:
+                    with ai_processing_lock:
+                        result = next(results)
+                except StopIteration:
+                    break
+
                 boxes = result.boxes
-                if boxes is None or len(boxes) == 0:
-                    continue
+                if boxes is not None and len(boxes) > 0:
+                    coordinates = boxes.xyxy.cpu().tolist()
+                    confidences = boxes.conf.cpu().tolist()
+                    class_ids = boxes.cls.cpu().tolist()
+                    track_ids = boxes.id.cpu().tolist() if boxes.id is not None else None
+                    names = result.names or self._model.names
+                    timestamp_seconds = frame_number * frame_stride / fps
 
-                coordinates = boxes.xyxy.cpu().tolist()
-                confidences = boxes.conf.cpu().tolist()
-                class_ids = boxes.cls.cpu().tolist()
-                track_ids = boxes.id.cpu().tolist() if boxes.id is not None else None
-                names = result.names or self._model.names
-                timestamp_seconds = frame_number * frame_stride / fps
+                    for detection_index, coordinates_for_box in enumerate(coordinates):
+                        class_id = int(class_ids[detection_index])
+                        if isinstance(names, dict):
+                            class_name = str(names.get(class_id, class_id))
+                        else:
+                            class_name = str(names[class_id])
 
-                for detection_index, coordinates_for_box in enumerate(coordinates):
-                    class_id = int(class_ids[detection_index])
-                    if isinstance(names, dict):
-                        class_name = str(names.get(class_id, class_id))
-                    else:
-                        class_name = str(names[class_id])
+                        yield {
+                            "timestamp_seconds": round(timestamp_seconds, 3),
+                            "class_id": class_id,
+                            "class_name": class_name[:100],
+                            "confidence": round(float(confidences[detection_index]), 5),
+                            "track_id": (
+                                int(track_ids[detection_index])
+                                if track_ids is not None
+                                else None
+                            ),
+                            "bounding_box": {
+                                "x1": round(float(coordinates_for_box[0]), 2),
+                                "y1": round(float(coordinates_for_box[1]), 2),
+                                "x2": round(float(coordinates_for_box[2]), 2),
+                                "y2": round(float(coordinates_for_box[3]), 2),
+                            },
+                        }
 
-                    yield {
-                        "timestamp_seconds": round(timestamp_seconds, 3),
-                        "class_id": class_id,
-                        "class_name": class_name[:100],
-                        "confidence": round(float(confidences[detection_index]), 5),
-                        "track_id": (
-                            int(track_ids[detection_index])
-                            if track_ids is not None
-                            else None
-                        ),
-                        "bounding_box": {
-                            "x1": round(float(coordinates_for_box[0]), 2),
-                            "y1": round(float(coordinates_for_box[1]), 2),
-                            "x2": round(float(coordinates_for_box[2]), 2),
-                            "y2": round(float(coordinates_for_box[3]), 2),
-                        },
-                    }
+                frame_number += 1
+
 
 
 yolo_tracking_service = YOLOTrackingService()
