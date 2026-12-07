@@ -88,7 +88,7 @@ export async function renderMonitoring(
                 <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
               </div>
               <div class="monitor-video-wrap">
-                <video class="monitor-video" controls muted playsinline preload="none" hidden></video>
+                <video class="monitor-video" controls muted playsinline autoplay preload="none" hidden></video>
                 <div class="monitor-placeholder">
                   <span class="monitor-placeholder-icon">◎</span>
                   <strong>${live?.is_live ? "Stream is running" : "Camera not connected"}</strong>
