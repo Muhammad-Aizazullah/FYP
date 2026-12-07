@@ -33,7 +33,7 @@ def build_recording_command(stream_url: str, output_path: Path) -> list[str]:
         "-nostats",
         "-y",
     ]
-    if stream_url.lower().startswith("rtsp://"):
+    if stream_url.lower().startswith(("rtsp://", "rtsps://")):
         command.extend(["-rtsp_transport", "tcp"])
     command.extend(
         [
