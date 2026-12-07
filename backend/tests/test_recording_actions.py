@@ -147,3 +147,47 @@ def test_operator_cannot_delete_recording(
 
     assert response.status_code == 403
     assert file_path.exists() is True
+
+def test_admin_can_play_recording_with_byte_range(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    configure_storage(monkeypatch, tmp_path)
+    file_path = tmp_path / "playback.mp4"
+    file_path.write_bytes(b"0123456789")
+    recording_id = create_recording(test_environment, file_path)
+    client = test_environment["client"]
+    login(client, "admin@example.com")
+
+    response = client.get(
+        f"/api/recordings/{recording_id}/playback",
+        headers={"Range": "bytes=2-5"},
+    )
+
+    assert response.status_code == 206
+    assert response.content == b"2345"
+    assert response.headers["content-range"] == "bytes 2-5/10"
+    assert response.headers["accept-ranges"] == "bytes"
+
+
+def test_playback_rejects_unsatisfiable_byte_range(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    configure_storage(monkeypatch, tmp_path)
+    file_path = tmp_path / "playback.mp4"
+    file_path.write_bytes(b"0123456789")
+    recording_id = create_recording(test_environment, file_path)
+    client = test_environment["client"]
+    login(client, "admin@example.com")
+
+    response = client.get(
+        f"/api/recordings/{recording_id}/playback",
+        headers={"Range": "bytes=20-30"},
+    )
+
+    assert response.status_code == 416
+    assert response.headers["content-range"] == "bytes */10"
+
