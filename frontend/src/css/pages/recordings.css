@@ -151,3 +151,161 @@
     flex-direction: column;
   }
 }
+
+
+.recording-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recording-live-count {
+  color: var(--green);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.recording-filters {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.4fr) repeat(3, minmax(120px, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 13px;
+  border: 1px solid var(--border-soft);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.recording-filters label,
+#recording-delete-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.recording-filters input,
+.recording-filters select,
+#recording-delete-form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 35px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  background: #0d1723;
+  font: inherit;
+  font-size: 10px;
+}
+
+.recording-filters .button {
+  min-height: 35px;
+  white-space: nowrap;
+}
+
+.recording-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 15px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.recording-pagination > div {
+  display: flex;
+  gap: 8px;
+}
+
+.recording-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.recording-dialog[hidden] {
+  display: none;
+}
+
+.recording-dialog {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.recording-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 8, 14, 0.78);
+  backdrop-filter: blur(3px);
+}
+
+.recording-dialog-panel {
+  position: relative;
+  width: min(100%, 430px);
+  padding: 21px;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+}
+
+#recording-delete-form {
+  display: grid;
+  gap: 13px;
+}
+
+#recording-delete-form > p:first-child {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.recording-delete-error {
+  min-height: 15px;
+  color: var(--red);
+  font-size: 10px;
+}
+
+.recording-delete-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+@media (max-width: 850px) {
+  .recording-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .recording-toolbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .recording-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recording-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .recording-pagination > div {
+    width: 100%;
+  }
+
+  .recording-pagination button {
+    flex: 1;
+  }
+
+  .recording-dialog {
+    padding: 10px;
+  }
+}
