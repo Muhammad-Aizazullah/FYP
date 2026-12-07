@@ -25,6 +25,7 @@ import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
 import { renderStorage } from "./js/pages/storage";
 import { disconnectAllPlayers, renderMonitoring } from "./js/pages/monitoring";
+import { renderSearch } from "./js/pages/search";
 import {
   renderAcceptInvitation,
   renderForgotPassword,
