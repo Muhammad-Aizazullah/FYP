@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     ffmpeg_binary: str = "ffmpeg"
     ffprobe_binary: str = "ffprobe"
 
+    ai_indexing_enabled: bool = False
+    clip_model_id: str = "openai/clip-vit-base-patch32"
+    ai_model_local_only: bool = False
+    ai_frame_interval_seconds: int = Field(default=10, ge=1, le=300)
+    ai_max_frames_per_recording: int = Field(default=500, ge=1, le=5000)
+    ai_max_upload_mb: int = Field(default=10, ge=1, le=50)
+
     frontend_origin: str = "http://127.0.0.1:5173"
 
     smtp_host: str = ""
