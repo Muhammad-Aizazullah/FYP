@@ -82,6 +82,8 @@ class RecordingManager:
             recording = Recording(
                 camera_id=camera.id,
                 camera_name_snapshot=camera.name,
+                camera_location_snapshot=camera.location,
+                camera_description_snapshot=camera.description,
                 file_name=filename,
                 file_path=str(output_path),
                 status="recording",
