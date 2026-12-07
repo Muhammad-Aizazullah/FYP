@@ -19,9 +19,6 @@ from app.schemas.camera import (
     CameraResponse,
     CameraUpdateRequest,
 )
-from app.services.storage_service import validate_storage_file_path
-from app.workers.camera_monitor import camera_monitor
-from app.workers.recording_manager import recording_manager
 from app.services.camera_service import (
     get_accessible_cameras,
     get_camera,
@@ -29,6 +26,9 @@ from app.services.camera_service import (
     replace_camera_operators,
     user_can_access_camera,
 )
+from app.services.storage_service import validate_storage_file_path
+from app.workers.camera_monitor import camera_monitor
+from app.workers.recording_manager import recording_manager
 
 router = APIRouter(prefix="/api/cameras", tags=["Camera Management"])
 
@@ -204,7 +204,6 @@ def list_camera_operators(
     }
 
 
-
 @router.delete("/{camera_id}")
 def delete_camera(
     camera_id: uuid.UUID,
@@ -230,7 +229,7 @@ def delete_camera(
         )
 
     if recording_manager.is_recording(camera_id):
-        stopped = recording_manager.stop(camera_id)
+        recording_manager.stop(camera_id)
         if recording_manager.is_recording(camera_id):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
