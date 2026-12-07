@@ -128,10 +128,14 @@ def test_image_search_enforces_upload_size_limit(test_environment, monkeypatch):
     assert response.status_code == 413
 
 
-def test_only_managers_can_request_recording_reindex(test_environment):
+def test_only_managers_can_request_recording_reindex(test_environment, monkeypatch):
     recording_id = create_recording(test_environment)
     client = test_environment["client"]
     csrf = login_as(client, test_environment["users"]["operator"])
+    monkeypatch.setattr(
+        "app.api.v1.search.get_settings",
+        lambda: SimpleNamespace(ai_indexing_enabled=True),
+    )
 
     response = client.post(
         f"/api/search/reindex/{recording_id}",
