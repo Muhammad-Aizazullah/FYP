@@ -6,6 +6,7 @@ on:
       - master
       - backend/**
       - frontend/**
+      - frontend-*
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
