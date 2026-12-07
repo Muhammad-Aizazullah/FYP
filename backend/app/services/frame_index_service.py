@@ -12,7 +12,11 @@ from app.core.config import get_settings
 from app.models.recording import Recording
 from app.models.video_frame_embedding import VideoFrameEmbedding
 from app.services.clip_service import clip_embedding_service
-from app.services.storage_service import get_storage_path, validate_storage_file_path
+from app.services.storage_service import (
+    get_recording_index_path,
+    get_storage_path,
+    validate_storage_file_path,
+)
 from app.services.stream_service import get_ffmpeg_binary
 
 EMBEDDING_BATCH_SIZE = 16
@@ -44,7 +48,7 @@ def index_recording(
     index_root = storage_root / "search-index"
     index_root.mkdir(parents=True, exist_ok=True)
     staging_directory = index_root / f".staging-{recording_id}-{uuid.uuid4().hex}"
-    final_directory = index_root / str(recording_id)
+    final_directory = get_recording_index_path(str(recording_id))
     staging_directory.mkdir(parents=True, exist_ok=False)
 
     command = [
