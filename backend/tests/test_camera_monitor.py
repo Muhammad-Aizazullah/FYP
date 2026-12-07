@@ -99,6 +99,8 @@ def test_camera_monitor_does_not_restore_deleted_camera_state(
         db.add(camera)
         db.commit()
         camera_id = camera.id
+        db.delete(camera)
+        db.commit()
 
     monitor = CameraMonitor(
         session_factory=test_environment["session_factory"],
