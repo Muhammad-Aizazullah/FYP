@@ -1,21 +1,20 @@
 import hmac
 from datetime import UTC, datetime
 
-from sqlalchemy import update
-
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.authentication import authenticate_user
 from app.core.config import get_settings
 from app.core.csrf import create_csrf_token, verify_csrf_token
-from app.core.passwords import hash_password, verify_password
 from app.core.login_rate_limit import (
     build_login_rate_limit_key,
     clear_login_rate_limit,
     get_lockout_seconds,
     record_failed_attempt,
 )
+from app.core.passwords import hash_password, verify_password
 from app.core.sessions import create_session, revoke_session
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
