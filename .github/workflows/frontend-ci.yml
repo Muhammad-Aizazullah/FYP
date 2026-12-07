@@ -4,17 +4,17 @@ on:
   push:
     branches:
       - master
-      - backend/**
-      - frontend-*
-      - frontend/**
-      - frontend-*
+      - "backend/**"
+      - "frontend/**"
+      - "frontend-*"
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
   pull_request:
     branches:
       - master
-      - backend/**
+      - "backend/**"
+      - "frontend-*"
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
