@@ -137,7 +137,10 @@ class RecordingManager:
                 with self._session_factory() as db:
                     failed = db.get(Recording, recording_id)
                     if failed is not None:
-                        db.delete(failed)
+                        failed.status = "failed"
+                        failed.ended_at = datetime.now(UTC)
+                        failed.duration_seconds = 0
+                        failed.file_size_bytes = 0
                         db.commit()
                 raise
 
