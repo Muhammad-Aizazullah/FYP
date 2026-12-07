@@ -73,11 +73,12 @@ export async function renderStorage(target: HTMLElement, user: AuthUser): Promis
         const result = await apiRequest<CleanupResult>("/api/storage/cleanup", {
           method: "POST"
         });
-        if (message) {
-          message.textContent = `Cleanup finished. ${result.deleted_count} recordings removed, ${formatBytes(result.deleted_bytes)} reclaimed, ${result.failed_count} failed.`;
-          message.classList.add("message-success");
-        }
         await renderStorage(target, user);
+        const updatedMessage = target.querySelector<HTMLElement>("#storage-message");
+        if (updatedMessage) {
+          updatedMessage.textContent = `Cleanup finished. ${result.deleted_count} recordings removed, ${formatBytes(result.deleted_bytes)} reclaimed, ${result.failed_count} failed.`;
+          updatedMessage.classList.add("message-success");
+        }
       } catch (error) {
         if (message) message.textContent = error instanceof Error ? error.message : "Cleanup could not be completed.";
         button.disabled = false;
