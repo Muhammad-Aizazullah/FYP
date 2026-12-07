@@ -1,4 +1,10 @@
 import uuid
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from pathlib import Path
+
+from app.models.recording import Recording
+from app.services import storage_service
 
 from app.models.camera_permission import CameraPermission
 
@@ -345,3 +351,96 @@ _csrf_tokens = {}
 
 def get_csrf_token(client):
     return _csrf_tokens[id(client)]
+
+def test_manager_can_delete_camera_and_preserve_recordings(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        storage_service,
+        "get_settings",
+        lambda: SimpleNamespace(storage_path=str(tmp_path)),
+    )
+    media = tmp_path / "retained.mp4"
+    media.write_bytes(b"video")
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token, "Historical Camera")
+    camera_id = uuid.UUID(created.json()["id"])
+
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=camera_id,
+            camera_name_snapshot="Historical Camera",
+            file_name=media.name,
+            file_path=str(media),
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=5,
+            file_size_bytes=5,
+        )
+        db.add(recording)
+        db.commit()
+        recording_id = recording.id
+
+    response = client.request(
+        "DELETE",
+        f"/api/cameras/{camera_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={"preserve_recordings": True},
+    )
+
+    assert response.status_code == 200
+    assert media.exists()
+    with test_environment["session_factory"]() as db:
+        saved = db.get(Recording, recording_id)
+        assert saved is not None
+        assert saved.camera_id is None
+        assert saved.camera_name_snapshot == "Historical Camera"
+
+
+def test_manager_can_delete_camera_and_remove_recordings(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        storage_service,
+        "get_settings",
+        lambda: SimpleNamespace(storage_path=str(tmp_path)),
+    )
+    media = tmp_path / "removed.mp4"
+    media.write_bytes(b"video")
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token, "Temporary Camera")
+    camera_id = uuid.UUID(created.json()["id"])
+
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=camera_id,
+            camera_name_snapshot="Temporary Camera",
+            file_name=media.name,
+            file_path=str(media),
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=5,
+            file_size_bytes=5,
+        )
+        db.add(recording)
+        db.commit()
+        recording_id = recording.id
+
+    response = client.request(
+        "DELETE",
+        f"/api/cameras/{camera_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={"preserve_recordings": False},
+    )
+
+    assert response.status_code == 200
+    assert not media.exists()
+    with test_environment["session_factory"]() as db:
+        assert db.get(Recording, recording_id) is None
+
