@@ -107,16 +107,27 @@ class LiveStreamManager:
                 else:
                     process.terminate()
             except (BrokenPipeError, OSError):
-                process.terminate()
+                if process.poll() is None:
+                    try:
+                        process.terminate()
+                    except OSError:
+                        pass
 
             try:
                 process.wait(timeout=timeout_seconds)
             except Exception:
-                process.terminate()
+                if process.poll() is None:
+                    try:
+                        process.terminate()
+                    except OSError:
+                        pass
                 try:
                     process.wait(timeout=3)
                 except Exception:
-                    process.kill()
+                    try:
+                        process.kill()
+                    except OSError:
+                        pass
                     try:
                         process.wait(timeout=3)
                     except Exception:
