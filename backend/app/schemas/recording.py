@@ -10,6 +10,8 @@ class RecordingResponse(BaseModel):
     id: uuid.UUID
     camera_id: uuid.UUID | None
     camera_name_snapshot: str
+    camera_location_snapshot: str | None
+    camera_description_snapshot: str | None
     file_name: str
     status: str
     started_at: datetime
