@@ -21,7 +21,7 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
           <label>Current password<input type="password" name="current_password" autocomplete="current-password" required /></label>
           <label>New password<input type="password" name="new_password" autocomplete="new-password" required /></label>
           <label>Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" required /></label>
-          <p class="profile-password-hint">Use at least 12 characters with uppercase, lowercase, number and symbol.</p>
+          <p class="profile-password-hint">Use at least 8 characters with an uppercase letter, lowercase letter, number and special character.</p>
           <div class="auth-message" id="profile-message" role="status"></div>
           <button class="button button-primary" type="submit">Update password</button>
         </form>
