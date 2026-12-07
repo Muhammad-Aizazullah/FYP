@@ -5,17 +5,23 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import validate_csrf
+from app.core.passwords import verify_password
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.models.camera import Camera
+from app.models.recording import Recording
 from app.models.user import User
 from app.schemas.camera import (
     CameraCreateRequest,
+    CameraDeleteRequest,
     CameraPermissionResponse,
     CameraPermissionUpdateRequest,
     CameraResponse,
     CameraUpdateRequest,
 )
+from app.services.storage_service import validate_storage_file_path
+from app.workers.camera_monitor import camera_monitor
+from app.workers.recording_manager import recording_manager
 from app.services.camera_service import (
     get_accessible_cameras,
     get_camera,
@@ -195,4 +201,90 @@ def list_camera_operators(
     return {
         "camera_id": camera.id,
         "operator_ids": get_camera_operator_ids(db, camera_id),
+    }
+
+
+
+@router.delete("/{camera_id}")
+def delete_camera(
+    camera_id: uuid.UUID,
+    payload: CameraDeleteRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    validate_csrf(request)
+    require_camera_manager(current_user)
+
+    if not verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Current password is incorrect.",
+        )
+
+    camera = get_camera(db, camera_id)
+    if camera is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Camera not found.",
+        )
+
+    if recording_manager.is_recording(camera_id):
+        stopped = recording_manager.stop(camera_id)
+        if not stopped or recording_manager.is_recording(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The active recording could not be stopped safely. Camera was not deleted.",
+            )
+
+    recordings = list(
+        db.scalars(select(Recording).where(Recording.camera_id == camera_id)).all()
+    )
+    staged_files = []
+
+    if not payload.preserve_recordings:
+        try:
+            for recording in recordings:
+                try:
+                    file_path = validate_storage_file_path(recording.file_path)
+                except ValueError:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="A recording path is outside the configured storage directory.",
+                    ) from None
+
+                if file_path.is_file():
+                    staged_path = file_path.with_name(
+                        f".{file_path.name}.deleting-{uuid.uuid4().hex}"
+                    )
+                    file_path.replace(staged_path)
+                    staged_files.append((file_path, staged_path))
+
+            for recording in recordings:
+                db.delete(recording)
+
+            db.delete(camera)
+            db.commit()
+        except Exception:
+            db.rollback()
+            for original_path, staged_path in reversed(staged_files):
+                if staged_path.exists():
+                    staged_path.replace(original_path)
+            raise
+
+        for _, staged_path in staged_files:
+            try:
+                staged_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+    else:
+        db.delete(camera)
+        db.commit()
+
+    camera_monitor.clear_camera(camera_id)
+
+    return {
+        "message": "Camera deleted successfully.",
+        "preserved_recordings": payload.preserve_recordings,
+        "recordings_affected": len(recordings),
     }
