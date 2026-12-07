@@ -68,7 +68,7 @@ class CLIPEmbeddingService:
             )
             inputs = {key: value.to(self._device) for key, value in inputs.items()}
             features = self._model.get_text_features(**inputs)
-            return self._normalize(features)
+            return self._normalize(features)[0]
 
     def embed_images(self, image_paths: list[Path]):
         self._load()
