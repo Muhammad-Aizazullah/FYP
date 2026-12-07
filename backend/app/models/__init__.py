@@ -8,6 +8,7 @@ from app.models.recording import Recording
 from app.models.user import User
 from app.models.user_invitation import UserInvitation
 from app.models.user_session import UserSession
+from app.models.video_frame_embedding import VideoFrameEmbedding
 
 __all__ = [
     "Camera",
@@ -20,4 +21,5 @@ __all__ = [
     "User",
     "UserInvitation",
     "UserSession",
+    "VideoFrameEmbedding",
 ]
