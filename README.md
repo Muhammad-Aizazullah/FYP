@@ -43,6 +43,7 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 - Dashboard with real backend statistics
 - Camera list, connection health, camera creation, and recording controls
 - Recording archive with preview and download
+- Storage capacity and retention management with manual cleanup for managers
 - Notifications and active incidents
 - User management and invitations
 - Profile password change and read-only system settings
