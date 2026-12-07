@@ -1,5 +1,3 @@
-from uuid import uuid4
-
 import app.workers.camera_monitor as camera_monitor_module
 from app.models.camera import Camera
 from app.workers.camera_monitor import CameraMonitor
@@ -96,7 +94,7 @@ def test_camera_monitor_does_not_restore_deleted_camera_state(
             stream_type="rtsp",
             stream_url="rtsp://camera.local/stream",
             is_active=True,
-            created_by=uuid4(),
+            created_by=test_environment["users"]["admin"].id,
         )
         db.add(camera)
         db.commit()
