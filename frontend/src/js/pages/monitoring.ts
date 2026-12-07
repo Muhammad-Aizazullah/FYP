@@ -222,9 +222,9 @@ async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Prom
     return;
   }
 
-  const Hls = window.Hls;
-  if (!Hls || !Hls.isSupported()) {
-    throw new Error("This browser cannot play HLS video. Refresh the page and check the HLS player library.");
+  const Hls = await loadHlsLibrary();
+  if (!Hls.isSupported()) {
+    throw new Error("This browser cannot play HLS video.");
   }
 
   const player = new Hls();
@@ -267,4 +267,22 @@ function escapeHtml(value: string): string {
     "'": "&#39;"
   };
   return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
+}
+
+async function loadHlsLibrary(): Promise<HlsConstructor> {
+  if (window.Hls) return window.Hls;
+
+  await new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("The HLS player library could not be loaded."));
+    document.head.append(script);
+  });
+
+  if (!window.Hls) {
+    throw new Error("The HLS player library did not initialize.");
+  }
+
+  return window.Hls;
 }
