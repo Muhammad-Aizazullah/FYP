@@ -257,5 +257,6 @@ def test_system_settings_is_manager_only_and_excludes_secrets(
     data = response.json()
     assert data["storage"]["retention_days"] == 14
     assert data["email"]["delivery_configured"] is True
+    assert data["management"]["editable_in_app"] is False
     assert "smtp_password" not in str(data)
     assert "app_secret_key" not in str(data)
