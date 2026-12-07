@@ -186,6 +186,6 @@ def test_idle_live_stream_is_stopped_and_cleaned(tmp_path):
 
     manager.stop_idle_streams(idle_timeout_seconds=1)
 
-    assert process.stdin.written == b"q\\n"
+    assert process.stdin.written == b"q\n"
     assert manager.is_live(camera.id) is False
     assert not output.exists()
