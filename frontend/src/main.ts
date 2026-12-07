@@ -9,6 +9,7 @@ import "./css/pages/recordings.css";
 import "./css/pages/users.css";
 import "./css/pages/settings.css";
 import "./css/pages/profile.css";
+import "./css/pages/storage.css";
 
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { renderApplicationShell } from "./js/core/sidebar";
