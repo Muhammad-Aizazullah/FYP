@@ -80,7 +80,7 @@ function showWorkspace(user: AuthUser): void {
     } else if (selectedPage === "cameras") {
       void renderCameras(page, user);
     } else if (selectedPage === "recordings") {
-      void renderRecordings(page);
+      void renderRecordings(page, user);
     } else if (selectedPage === "storage") {
       void renderStorage(page, user);
     } else if (selectedPage === "incidents") {
