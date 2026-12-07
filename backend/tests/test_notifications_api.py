@@ -208,6 +208,7 @@ def test_user_can_mark_all_notifications_as_read(test_environment):
 
     assert response.status_code == 200
     assert response.json()["message"] == "All notifications marked as read."
+    assert response.json()["updated_count"] == 3
 
     unread_response = client.get("/api/notifications/unread-count")
 
