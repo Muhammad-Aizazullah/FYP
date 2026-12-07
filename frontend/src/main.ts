@@ -1,7 +1,33 @@
-
+import "./css/tokens.css";
 import "./css/common.css";
 import "./css/components.css";
 import "./css/layout.css";
+import "./css/pages/login.css";
+import "./css/pages/dashboard.css";
+import "./css/pages/cameras.css";
+import "./css/pages/recordings.css";
+import "./css/pages/users.css";
+import "./css/pages/settings.css";
+import "./css/pages/profile.css";
+import "./css/pages/storage.css";
+
+import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
+import { renderApplicationShell } from "./js/core/sidebar";
+import { renderDashboard } from "./js/pages/dashboard";
+import { renderCameras } from "./js/pages/cameras";
+import { renderRecordings } from "./js/pages/recordings";
+import { renderIncidents } from "./js/pages/incidents";
+import { renderNotifications } from "./js/pages/notifications";
+import { renderUsers } from "./js/pages/users";
+import { renderSettings } from "./js/pages/settings";
+import { renderProfile } from "./js/pages/profile";
+import { renderStorage } from "./js/pages/storage";
+import {
+  renderAcceptInvitation,
+  renderForgotPassword,
+  renderLogin,
+  renderResetPassword
+} from "./js/pages/login";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 
@@ -9,4 +35,111 @@ if (!app) {
   throw new Error("Application root element not found");
 }
 
-app.textContent = "EyeSecure";
+const root: HTMLDivElement = app;
+
+function showWorkspace(user: AuthUser): void {
+  const page = renderApplicationShell(root, user, async () => {
+    try {
+      await signOut();
+    } finally {
+      window.location.assign("/");
+    }
+  });
+
+  const pageLabels: Record<string, string> = {
+    overview: "Overview",
+    cameras: "Cameras",
+    recordings: "Recordings",
+    storage: "Storage",
+    incidents: "Incidents",
+    notifications: "Notifications",
+    users: "User management",
+    settings: "System settings",
+    profile: "Profile"
+  };
+
+  const renderCurrentPage = (): void => {
+    const requestedPage = window.location.hash.replace("#", "") || "overview";
+    const selectedPage = pageLabels[requestedPage] ? requestedPage : "overview";
+    root.querySelectorAll<HTMLAnchorElement>(".nav-item[data-page]").forEach((link) => {
+      const active = link.dataset.page === selectedPage;
+      link.classList.toggle("is-active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+
+    const label = root.querySelector<HTMLElement>("#current-page-label");
+    if (label) label.textContent = pageLabels[selectedPage];
+
+    if (selectedPage === "cameras") {
+      void renderCameras(page, user);
+    } else if (selectedPage === "recordings") {
+      void renderRecordings(page);
+    } else if (selectedPage === "storage") {
+      void renderStorage(page, user);
+    } else if (selectedPage === "incidents") {
+      void renderIncidents(page);
+    } else if (selectedPage === "notifications") {
+      void renderNotifications(page);
+    } else if (selectedPage === "users") {
+      void renderUsers(page, user);
+    } else if (selectedPage === "settings") {
+      void renderSettings(page);
+    } else if (selectedPage === "profile") {
+      renderProfile(page, user);
+    } else {
+      void renderDashboard(page);
+    }
+  };
+
+  window.addEventListener("hashchange", renderCurrentPage);
+  if (!window.location.hash) {
+    window.history.replaceState(null, "", "#overview");
+  }
+  renderCurrentPage();
+}
+
+function showLogin(): void {
+  renderLogin(root, () => {
+    window.history.replaceState(null, "", "/");
+    void boot();
+  });
+}
+
+async function boot(): Promise<void> {
+  const path = window.location.pathname;
+
+  if (path === "/forgot-password") {
+    renderForgotPassword(root);
+    return;
+  }
+
+  if (path === "/accept-invitation") {
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) {
+      renderLogin(root, () => window.location.assign("/"));
+      return;
+    }
+    renderAcceptInvitation(root, token);
+    return;
+  }
+
+  if (path === "/reset-password") {
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) {
+      renderForgotPassword(root);
+      return;
+    }
+    renderResetPassword(root, token);
+    return;
+  }
+
+  try {
+    const user = await getCurrentUser();
+    showWorkspace(user);
+  } catch {
+    showLogin();
+  }
+}
+
+void boot();

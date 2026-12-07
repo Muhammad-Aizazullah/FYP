@@ -1,0 +1,79 @@
+.user-list-panel,
+.invite-form {
+  margin-top: 16px;
+}
+
+.invite-form[hidden] {
+  display: none;
+}
+
+.invite-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.invite-grid label,
+.profile-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.invite-grid input {
+  min-height: 39px;
+}
+
+.invite-grid select {
+  min-height: 39px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  background: #0d1723;
+  font: inherit;
+  font-size: 11px;
+}
+
+.invite-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 16px;
+}
+
+.invite-result {
+  margin-top: 12px;
+  color: var(--red);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.invite-result.message-success {
+  color: var(--green);
+}
+
+.user-status {
+  display: inline-block;
+  padding: 4px 7px;
+  border-radius: 4px;
+  font-size: 9px;
+}
+
+.user-active {
+  color: var(--green);
+  background: rgba(93, 187, 145, 0.1);
+}
+
+.user-inactive {
+  color: var(--red);
+  background: rgba(220, 119, 119, 0.1);
+}
+
+@media (max-width: 700px) {
+  .invite-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

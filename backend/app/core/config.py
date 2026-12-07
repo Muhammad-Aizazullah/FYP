@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     ffmpeg_binary: str = "ffmpeg"
     ffprobe_binary: str = "ffprobe"
 
-    frontend_origin: str = "http://localhost:8000"
+    frontend_origin: str = "http://127.0.0.1:5173"
 
     smtp_host: str = ""
     smtp_port: int = 587

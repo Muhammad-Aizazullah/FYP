@@ -1,0 +1,190 @@
+.camera-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 13px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.camera-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.camera-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.camera-card-top,
+.camera-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.camera-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.camera-state i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #78899c;
+}
+
+.state-online i {
+  background: var(--green);
+}
+
+.state-offline i {
+  background: var(--red);
+}
+
+.state-degraded i {
+  background: var(--amber);
+}
+
+.camera-type {
+  color: #72869a;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.camera-card-title {
+  margin-top: 21px;
+}
+
+.camera-card-title h2 {
+  margin-bottom: 4px;
+  font-size: 16px;
+}
+
+.camera-card-title span,
+.camera-description {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.camera-description {
+  min-height: 33px;
+  margin: 13px 0 17px;
+  line-height: 1.6;
+}
+
+.camera-card-bottom {
+  padding-top: 13px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.camera-enabled {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.camera-record-button {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 10px;
+}
+
+.camera-form {
+  margin-bottom: 18px;
+}
+
+.camera-form[hidden] {
+  display: none;
+}
+
+.camera-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.camera-form-grid label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted-strong);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.camera-form-grid input,
+.camera-form-grid select,
+.recording-filter select {
+  width: 100%;
+  min-height: 39px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  color: var(--text);
+  background: #0d1723;
+  font: inherit;
+  font-size: 11px;
+}
+
+.camera-url-field,
+.camera-description-field {
+  grid-column: span 2;
+}
+
+.camera-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 15px;
+}
+
+.camera-form-message {
+  flex: 1;
+  color: var(--red);
+  font-size: 10px;
+}
+
+.camera-empty {
+  grid-column: 1 / -1;
+  padding: 35px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 700px) {
+  .camera-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .camera-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .camera-url-field,
+  .camera-description-field {
+    grid-column: auto;
+  }
+
+  .camera-form-actions {
+    flex-wrap: wrap;
+  }
+
+  .camera-form-message {
+    flex-basis: 100%;
+  }
+}

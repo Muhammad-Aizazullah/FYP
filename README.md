@@ -1,60 +1,81 @@
-
 # EyeSecure
 
 **AI-Powered Multi-Camera Video Investigation System**
 
-EyeSecure is a CCTV investigation platform designed to transform passive surveillance footage into searchable and actionable visual information.
-
-## Core Objectives
-
-- Multi-camera management
-- Live camera monitoring
-- Video recording and playback
-- Recording retention and storage management
-- Role-based access control
-- Security alerts and incident management
-- Image-to-video semantic search
-- AI-assisted video investigation
+EyeSecure is a CCTV investigation platform designed to turn passive surveillance footage into searchable and actionable visual information.
 
 ## Technology Stack
 
 ### Backend
-- Python
-- FastAPI
-- SQLAlchemy
-- PostgreSQL
-- Alembic
+- Python and FastAPI
+- SQLAlchemy 2.x and PostgreSQL
+- Pydantic v2 and Alembic
+- FFmpeg for recording and playback
+- Background camera, storage, and retention workers
 
 ### Frontend
-- HTML
-- CSS
 - TypeScript
 - Vite
-- Jinja2
+- HTML and CSS
+- Same-origin API requests with CSRF protection
 
-### AI and Video Processing
+### Planned AI and Video Investigation
 - OpenCV
-- YOLO
-- ByteTrack
-- CLIP
-- FAISS or Qdrant
+- YOLO and ByteTrack
+- CLIP image-to-video semantic search
+- FAISS or Qdrant vector search
 
-## Project Structure
+## Implemented application areas
 
-- `backend/` Backend application
-- `frontend/` Frontend assets and TypeScript
+### Backend
+- Authentication, secure sessions, CSRF validation, and password policy
+- Password change and one-time password reset email flow
+- User invitations and account status management
+- Camera management, operator permissions, and camera health monitoring
+- Recording start/stop, archive, playback, and downloads
+- Storage quota, reserve capacity, retention cleanup, and recovery
+- Storage incidents, user notifications, and access-scoped incident visibility
+- Dashboard summary and read-only system settings
+- Liveness and database/storage readiness endpoints
+
+### Frontend
+- Login, forgot password, reset password, and invitation acceptance
+- Dashboard with real backend statistics
+- Camera list, connection health, camera creation, and recording controls
+- Recording archive with preview and download
+- Storage capacity and retention management with manual cleanup for managers
+- Notifications and active incidents
+- User management and invitations
+- Profile password change and read-only system settings
+
+## Current development boundary
+
+The core CCTV management and recording workflows are under implementation and automated CI verification. AI-powered image-to-video semantic search, object tracking, and the final multi-camera investigation workflow remain separate development work and are not represented as completed features.
+
+## Repository structure
+
+- `backend/` FastAPI application, database models, migrations, services, and tests
+- `frontend/` TypeScript and Vite application
 - `deployment/` Deployment configuration
 - `docs/` Technical documentation
 - `scripts/` Utility scripts
-- `storage/` Local media storage
+- `storage/` Local recording media
 
-## Development Status
+## Local frontend integration
 
-Initial project structure and repository setup completed.
+The Vite development server uses `http://127.0.0.1:5173` and proxies `/api` and `/health` requests to the backend. Configure `FRONTEND_ORIGIN` to match the browser origin and `API_PROXY_TARGET` to the backend address in the local environment.
+
+## Email delivery
+
+SMTP is used for production account invitations and password reset links. Configure the SMTP variables and verified sender domain before production email testing. See [Email delivery and readiness](docs/email-delivery-and-readiness.md).
+
+## Verification
+
+GitHub Actions includes backend migration, Ruff, and pytest checks, plus frontend TypeScript and production build checks.
 
 ## Security
 
-Never commit actual environment files, passwords, API keys, or other secrets.
+Never commit actual environment files, passwords, API keys, SMTP credentials, or other secrets. Use `.env.example` as the configuration reference.
 
 ## Team
 
