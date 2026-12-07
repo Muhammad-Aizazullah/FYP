@@ -27,6 +27,13 @@ interface SystemSettings {
     maximum_frames_per_recording: number;
     maximum_upload_mb: number;
   };
+  object_detection: {
+    enabled: boolean;
+    model_path: string;
+    confidence_threshold: number;
+    frame_interval_seconds: number;
+    maximum_frames_per_recording: number;
+  };
 }
 
 export async function renderSettings(target: HTMLElement): Promise<void> {
@@ -65,6 +72,14 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
           ${settingRow("Frame limit per recording", String(data.ai.maximum_frames_per_recording))}
           ${settingRow("Image upload limit", `${data.ai.maximum_upload_mb} MB`)}
           <p class="settings-description">AI inference runs locally. Enable indexing and install the optional AI dependencies to activate text and image search.</p>
+        </section>
+        <section class="panel settings-card">
+          <div class="panel-heading"><div><span class="eyebrow">OBJECT TRACKING</span><h2>YOLO and ByteTrack</h2></div><span class="settings-state ${data.object_detection.enabled ? "settings-good" : "settings-warning"}">${data.object_detection.enabled ? "Enabled" : "Disabled"}</span></div>
+          ${settingRow("YOLO model", data.object_detection.model_path)}
+          ${settingRow("Confidence threshold", String(data.object_detection.confidence_threshold))}
+          ${settingRow("Frame sampling", `Every ${data.object_detection.frame_interval_seconds} seconds`)}
+          ${settingRow("Frame limit per recording", String(data.object_detection.maximum_frames_per_recording))}
+          <p class="settings-description">Completed recordings are processed locally. Install the optional vision dependencies and enable object detection to build tracked-object events.</p>
         </section>
       </div>
       <div class="settings-readonly"><span>Read-only configuration</span><p>These values are managed through the deployment environment. They cannot be edited from this screen.</p></div>
