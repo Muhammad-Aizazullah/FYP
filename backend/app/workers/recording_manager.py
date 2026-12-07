@@ -108,6 +108,10 @@ class RecordingManager:
                     shell=False,
                 )
             except Exception:
+                try:
+                    output_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
                 with self._session_factory() as db:
                     failed = db.get(Recording, recording_id)
                     if failed is not None:
@@ -139,7 +143,7 @@ class RecordingManager:
         if process.poll() is None:
             try:
                 if process.stdin is not None:
-                    process.stdin.write(b"q\\n")
+                    process.stdin.write(b"q\n")
                     process.stdin.flush()
                 else:
                     process.terminate()
