@@ -20,8 +20,10 @@ if (!app) {
   throw new Error("Application root element not found");
 }
 
+const root: HTMLDivElement = app;
+
 function showWorkspace(user: AuthUser): void {
-  const page = renderApplicationShell(app, user, async () => {
+  const page = renderApplicationShell(root, user, async () => {
     try {
       await signOut();
     } finally {
@@ -33,7 +35,7 @@ function showWorkspace(user: AuthUser): void {
 }
 
 function showLogin(): void {
-  renderLogin(app, () => {
+  renderLogin(root, () => {
     window.history.replaceState(null, "", "/");
     void boot();
   });
@@ -43,7 +45,7 @@ async function boot(): Promise<void> {
   const path = window.location.pathname;
 
   if (path === "/forgot-password") {
-    renderForgotPassword(app);
+    renderForgotPassword(root);
     return;
   }
 
@@ -53,7 +55,7 @@ async function boot(): Promise<void> {
       renderForgotPassword(app);
       return;
     }
-    renderResetPassword(app, token);
+    renderResetPassword(root, token);
     return;
   }
 
