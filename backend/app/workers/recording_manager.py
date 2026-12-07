@@ -218,10 +218,12 @@ class RecordingManager:
             with self._session_factory() as db:
                 recording = db.get(Recording, recording_id)
                 if recording is not None:
-                    is_valid = file_size > 0 and validate_recording_file(output_path)
-                    recording.status = (
-                        "completed" if return_code == 0 and is_valid else "failed"
+                    is_valid = (
+                        return_code == 0
+                        and file_size > 0
+                        and validate_recording_file(output_path)
                     )
+                    recording.status = "completed" if is_valid else "failed"
                     recording.ended_at = ended
                     recording.duration_seconds = duration
                     recording.file_size_bytes = file_size
