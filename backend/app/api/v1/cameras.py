@@ -1,5 +1,6 @@
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
@@ -129,6 +130,21 @@ def update_camera(
 
     for field, value in changes.items():
         setattr(camera, field, value)
+
+    scheme = urlsplit(camera.stream_url).scheme.lower()
+    allowed_schemes = {
+        "rtsp": {"rtsp"},
+        "rtsps": {"rtsps"},
+        "http": {"http"},
+        "https": {"https"},
+        "mjpeg": {"http", "https"},
+    }
+    if scheme not in allowed_schemes[camera.stream_type]:
+        db.rollback()
+        raise HTTPException(
+            status_code=422,
+            detail="The stream URL scheme does not match the selected stream type.",
+        )
 
     db.commit()
     db.refresh(camera)
