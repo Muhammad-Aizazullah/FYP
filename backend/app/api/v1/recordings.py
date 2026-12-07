@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user, validate_csrf
@@ -177,6 +177,86 @@ def download_recording(
     )
 
 
+
+@router.get("/{recording_id}/playback")
+def playback_recording(
+    recording_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    range_header: str | None = Query(default=None, alias="Range"),
+):
+    recording = get_recording(db, recording_id)
+    if recording is None or not user_can_access_recording(db, current_user, recording):
+        raise HTTPException(status_code=404, detail="Recording not found.")
+    if recording.status != "completed":
+        raise HTTPException(status_code=409, detail="Only completed recordings can be played.")
+
+    try:
+        file_path = validate_storage_file_path(recording.file_path)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Recording file not found.") from None
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Recording file not found.")
+
+    file_size = file_path.stat().st_size
+    headers = {
+        "Accept-Ranges": "bytes",
+        "Content-Type": "video/mp4",
+    }
+    start = 0
+    end = file_size - 1
+    response_status = status.HTTP_200_OK
+
+    if range_header:
+        if not range_header.startswith("bytes=") or "," in range_header:
+            return Response(
+                status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+                headers={"Content-Range": f"bytes */{file_size}", "Accept-Ranges": "bytes"},
+            )
+        try:
+            range_value = range_header.removeprefix("bytes=").strip()
+            first, last = range_value.split("-", 1)
+            if first:
+                start = int(first)
+                end = int(last) if last else file_size - 1
+            else:
+                suffix_length = int(last)
+                if suffix_length <= 0:
+                    raise ValueError
+                start = max(0, file_size - suffix_length)
+            if start < 0 or start >= file_size or end < start:
+                raise ValueError
+            end = min(end, file_size - 1)
+        except (ValueError, TypeError):
+            return Response(
+                status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+                headers={"Content-Range": f"bytes */{file_size}", "Accept-Ranges": "bytes"},
+            )
+        response_status = status.HTTP_206_PARTIAL_CONTENT
+        headers["Content-Range"] = f"bytes {start}-{end}/{file_size}"
+
+    content_length = max(0, end - start + 1)
+    headers["Content-Length"] = str(content_length)
+
+    def stream_file():
+        with file_path.open("rb") as media:
+            media.seek(start)
+            remaining = content_length
+            while remaining:
+                chunk = media.read(min(1024 * 1024, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+                yield chunk
+
+    return StreamingResponse(
+        stream_file(),
+        status_code=response_status,
+        headers=headers,
+        media_type="video/mp4",
+    )
+
+
 @router.delete("/{recording_id}")
 def delete_recording(
     recording_id: uuid.UUID,
@@ -230,20 +310,32 @@ def delete_recording(
             detail="Recording file not found.",
         )
 
+    staged_path = file_path.with_name(
+        f".{file_path.name}.{uuid.uuid4().hex}.deleting"
+    )
     try:
-        file_path.unlink()
+        file_path.replace(staged_path)
     except OSError:
         raise HTTPException(
             status_code=500,
-            detail="Could not delete the recording file.",
+            detail="Could not stage the recording file for deletion.",
         ) from None
 
     db.delete(recording)
-
     try:
         db.commit()
     except Exception:
         db.rollback()
+        try:
+            if staged_path.exists():
+                staged_path.replace(file_path)
+        except OSError:
+            pass
         raise
+
+    try:
+        staged_path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
     return {"message": "Recording deleted successfully."}
