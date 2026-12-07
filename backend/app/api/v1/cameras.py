@@ -300,8 +300,12 @@ def delete_camera(
     else:
         for recording in recordings:
             recording.camera_name_snapshot = recording.camera_name_snapshot or camera.name
-            recording.camera_location_snapshot = camera.location
-            recording.camera_description_snapshot = camera.description
+            recording.camera_location_snapshot = (
+                recording.camera_location_snapshot or camera.location
+            )
+            recording.camera_description_snapshot = (
+                recording.camera_description_snapshot or camera.description
+            )
             recording.camera_id = None
         db.delete(camera)
         db.commit()
