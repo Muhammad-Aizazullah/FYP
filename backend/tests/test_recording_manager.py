@@ -305,3 +305,53 @@ def test_validate_recording_file_requires_video_and_positive_duration(
     )
 
     assert stream_service.validate_recording_file(output_path) is False
+
+
+
+def test_recording_manager_keeps_failed_row_when_ffmpeg_cannot_start(
+    monkeypatch,
+    tmp_path,
+):
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine, expire_on_commit=False)
+
+    with sessions() as db:
+        camera = Camera(
+            name="Unavailable Camera",
+            location="Test Room",
+            description="Test",
+            stream_type="rtsp",
+            stream_url="rtsp://camera.local/stream",
+            is_active=True,
+            created_by=uuid4(),
+        )
+        db.add(camera)
+        db.commit()
+        camera_id = camera.id
+
+    monkeypatch.setattr("app.workers.recording_manager.can_start_recording", lambda: True)
+    monkeypatch.setattr("app.workers.recording_manager.get_storage_path", lambda: tmp_path)
+    monkeypatch.setattr(stream_service, "get_ffmpeg_binary", lambda: "ffmpeg-test")
+
+    def fail_to_start(*args, **kwargs):
+        raise OSError("FFmpeg could not start")
+
+    manager = RecordingManager(sessions, fail_to_start)
+
+    with sessions() as db:
+        with pytest.raises(OSError, match="FFmpeg could not start"):
+            manager.start(db.get(Camera, camera_id))
+
+    with sessions() as db:
+        failed = db.query(Recording).one()
+        assert failed.status == "failed"
+        assert failed.ended_at is not None
+        assert failed.file_size_bytes == 0
+
+    Base.metadata.drop_all(engine)
+    engine.dispose()
