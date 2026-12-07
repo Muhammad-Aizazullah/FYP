@@ -1,8 +1,10 @@
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.v1.auth import router as auth_router
@@ -25,6 +27,7 @@ from app.workers.retention_worker import retention_worker
 from app.workers.storage_monitor import storage_monitor
 
 settings = get_settings()
+FRONTEND_DIST = Path(__file__).resolve().parent / "static" / "dist"
 
 
 @asynccontextmanager
@@ -56,6 +59,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+if (FRONTEND_DIST / "assets").is_dir():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=FRONTEND_DIST / "assets"),
+        name="frontend-assets",
+    )
+
 app.include_router(auth_router)
 app.include_router(users_router)
 app.include_router(cameras_router)
@@ -70,6 +80,10 @@ app.include_router(incidents_router)
 
 @app.get("/")
 def root():
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+
     return {
         "application": settings.app_name,
         "message": "EyeSecure API is running",
@@ -116,3 +130,15 @@ def health_check():
         "application": settings.app_name,
         "environment": settings.app_env,
     }
+
+
+@app.get("/{full_path:path}")
+def frontend_fallback(full_path: str):
+    if full_path.startswith("api/") or full_path.startswith("health"):
+        raise HTTPException(status_code=404, detail="Not found.")
+
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.is_file():
+        return FileResponse(index_file)
+
+    raise HTTPException(status_code=404, detail="Not found.")
