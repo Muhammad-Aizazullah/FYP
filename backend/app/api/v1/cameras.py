@@ -263,6 +263,8 @@ def delete_camera(
             except OSError:
                 pass
     else:
+        for recording in recordings:
+            recording.camera_id = None
         db.delete(camera)
         db.commit()
 
