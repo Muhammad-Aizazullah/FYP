@@ -254,7 +254,9 @@ def request_password_reset(
     db: Session = Depends(get_db),
 ):
     validate_csrf(request)
-    generic_message = "If an eligible account exists for that email, a password reset link will be sent."
+    generic_message = (
+        "If an eligible account exists for that email, a password reset link will be sent."
+    )
     user = db.scalar(
         select(User).where(func.lower(User.email) == str(payload.email).lower())
     )
