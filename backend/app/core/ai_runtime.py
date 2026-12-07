@@ -1,3 +1,3 @@
 import threading
 
-ai_processing_lock = threading.Lock()
+ai_processing_lock = threading.RLock()
