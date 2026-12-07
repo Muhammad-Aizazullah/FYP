@@ -231,7 +231,7 @@ def delete_camera(
 
     if recording_manager.is_recording(camera_id):
         stopped = recording_manager.stop(camera_id)
-        if not stopped or recording_manager.is_recording(camera_id):
+        if recording_manager.is_recording(camera_id):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="The active recording could not be stopped safely. Camera was not deleted.",
