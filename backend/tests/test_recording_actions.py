@@ -148,6 +148,7 @@ def test_operator_cannot_delete_recording(
     assert response.status_code == 403
     assert file_path.exists() is True
 
+
 def test_admin_can_play_recording_with_byte_range(
     test_environment,
     tmp_path,
