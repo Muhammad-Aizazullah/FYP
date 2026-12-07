@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
@@ -7,6 +9,7 @@ from sqlalchemy import select
 from app.core.passwords import verify_password
 from app.core.sessions import create_session
 from app.models.password_reset_token import PasswordResetToken
+from app.models.user import User
 from app.models.user_session import UserSession
 
 
@@ -29,10 +32,6 @@ def test_password_reset_sends_email_and_stores_only_token_hash(
     monkeypatch,
 ):
     sent = {}
-    monkeypatch.setattr(
-        "app.api.v1.auth.get_settings",
-        lambda: type("Settings", (), {"frontend_origin": "http://localhost:5173"})(),
-    )
     monkeypatch.setattr(
         "app.api.v1.auth.send_password_reset_email",
         lambda **kwargs: sent.update(kwargs),
@@ -98,10 +97,6 @@ def test_password_reset_revokes_sessions_and_token_cannot_be_reused(
     test_environment,
     monkeypatch,
 ):
-    monkeypatch.setattr(
-        "app.api.v1.auth.get_settings",
-        lambda: type("Settings", (), {"frontend_origin": "http://localhost:5173"})(),
-    )
     sent = {}
     monkeypatch.setattr(
         "app.api.v1.auth.send_password_reset_email",
@@ -128,7 +123,7 @@ def test_password_reset_revokes_sessions_and_token_cannot_be_reused(
     assert reset_response.status_code == 200
 
     with test_environment["session_factory"]() as db:
-        db.refresh(user)
+        refreshed_user = db.get(User, user.id)
         sessions = db.scalars(
             select(UserSession).where(UserSession.user_id == user.id)
         ).all()
@@ -136,7 +131,7 @@ def test_password_reset_revokes_sessions_and_token_cannot_be_reused(
             select(PasswordResetToken).where(PasswordResetToken.user_id == user.id)
         ).all()
 
-        assert verify_password("ChangedPassword789!", user.password_hash)
+        assert verify_password("ChangedPassword789!", refreshed_user.password_hash)
         assert sessions
         assert all(session.revoked_at is not None for session in sessions)
         assert reset_records
@@ -151,10 +146,6 @@ def test_password_reset_revokes_sessions_and_token_cannot_be_reused(
 
 
 def test_password_reset_rejects_expired_token(test_environment):
-    from app.core.passwords import hash_password
-    import hashlib
-    import secrets
-
     user = test_environment["users"]["admin"]
     raw_token = secrets.token_urlsafe(32)
 
@@ -176,7 +167,6 @@ def test_password_reset_rejects_expired_token(test_environment):
     )
 
     assert response.status_code == 400
-    assert hash_password is not None
 
 
 def test_password_reset_rejects_weak_password(test_environment):
