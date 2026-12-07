@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 StreamType = Literal["rtsp", "rtsps", "mjpeg", "http", "https"]
 
@@ -46,6 +46,20 @@ class CameraCreateRequest(BaseModel):
     def check_stream_url(cls, value: str) -> str:
         return validate_stream_url(value)
 
+    @model_validator(mode="after")
+    def check_stream_type_matches_url(self):
+        scheme = urlsplit(self.stream_url).scheme.lower()
+        allowed_schemes = {
+            "rtsp": {"rtsp"},
+            "rtsps": {"rtsps"},
+            "http": {"http"},
+            "https": {"https"},
+            "mjpeg": {"http", "https"},
+        }
+        if scheme not in allowed_schemes[self.stream_type]:
+            raise ValueError("The stream URL scheme does not match the selected stream type.")
+        return self
+
 
 class CameraUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=150)
@@ -61,6 +75,21 @@ class CameraUpdateRequest(BaseModel):
         if value is None:
             return value
         return validate_stream_url(value)
+
+    @model_validator(mode="after")
+    def check_stream_type_matches_url(self):
+        if self.stream_type is not None and self.stream_url is not None:
+            scheme = urlsplit(self.stream_url).scheme.lower()
+            allowed_schemes = {
+                "rtsp": {"rtsp"},
+                "rtsps": {"rtsps"},
+                "http": {"http"},
+                "https": {"https"},
+                "mjpeg": {"http", "https"},
+            }
+            if scheme not in allowed_schemes[self.stream_type]:
+                raise ValueError("The stream URL scheme does not match the selected stream type.")
+        return self
 
 
 class CameraResponse(BaseModel):
