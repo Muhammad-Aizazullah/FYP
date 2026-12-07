@@ -1,6 +1,12 @@
 import uuid
+from datetime import UTC, datetime
 
+import pytest
+from sqlalchemy.orm import Session
+
+from app.models.camera import Camera
 from app.models.camera_permission import CameraPermission
+from app.models.recording import Recording
 
 
 def login(client, email):
@@ -345,3 +351,177 @@ _csrf_tokens = {}
 
 def get_csrf_token(client):
     return _csrf_tokens[id(client)]
+
+
+
+def test_manager_can_delete_camera_and_preserve_recording_history(test_environment):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token, "Historical Camera")
+    camera_id = uuid.UUID(created.json()["id"])
+
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=camera_id,
+            camera_name_snapshot="Historical Camera",
+            camera_location_snapshot="Original Warehouse",
+            camera_description_snapshot="Historical camera description",
+            file_name="historical.mp4",
+            file_path="unused.mp4",
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=30,
+            file_size_bytes=100,
+        )
+        db.add(recording)
+        db.commit()
+        recording_id = recording.id
+
+    response = client.request(
+        "DELETE",
+        f"/api/cameras/{camera_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "TestPassword123!",
+            "preserve_recordings": True,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["preserved_recordings"] is True
+
+    with test_environment["session_factory"]() as db:
+        assert db.get(Camera, camera_id) is None
+        preserved = db.get(Recording, recording_id)
+        assert preserved is not None
+        assert preserved.camera_id is None
+        assert preserved.camera_name_snapshot == "Historical Camera"
+        assert preserved.camera_location_snapshot == "Original Warehouse"
+        assert preserved.camera_description_snapshot == "Historical camera description"
+
+
+def test_operator_cannot_delete_camera(test_environment):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token)
+    camera_id = created.json()["id"]
+
+    client.post("/api/auth/logout", headers={"X-CSRF-Token": csrf_token})
+    csrf_token = login(client, "operator@example.com")
+
+    response = client.request(
+        "DELETE",
+        f"/api/cameras/{camera_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "TestPassword123!",
+            "preserve_recordings": True,
+        },
+    )
+
+    assert response.status_code == 403
+
+
+
+def test_manager_can_delete_camera_and_recordings(test_environment, tmp_path, monkeypatch):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token, "Delete Camera")
+    camera_id = uuid.UUID(created.json()["id"])
+
+    file_path = tmp_path / "recording.mp4"
+    file_path.write_bytes(b"recorded video")
+
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=camera_id,
+            camera_name_snapshot="Delete Camera",
+            file_name=file_path.name,
+            file_path=str(file_path),
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=10,
+            file_size_bytes=file_path.stat().st_size,
+        )
+        db.add(recording)
+        db.commit()
+        recording_id = recording.id
+
+    monkeypatch.setattr(
+        "app.api.v1.cameras.validate_storage_file_path",
+        lambda _: file_path,
+    )
+
+    response = client.request(
+        "DELETE",
+        f"/api/cameras/{camera_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "current_password": "TestPassword123!",
+            "preserve_recordings": False,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["preserved_recordings"] is False
+    assert file_path.exists() is False
+
+    with test_environment["session_factory"]() as db:
+        assert db.get(Camera, camera_id) is None
+        assert db.get(Recording, recording_id) is None
+
+
+def test_camera_delete_restores_staged_media_when_commit_fails(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+    created = create_camera(client, csrf_token, "Rollback Camera")
+    camera_id = uuid.UUID(created.json()["id"])
+
+    file_path = tmp_path / "rollback-recording.mp4"
+    file_path.write_bytes(b"recorded video")
+
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=camera_id,
+            camera_name_snapshot="Rollback Camera",
+            file_name=file_path.name,
+            file_path=str(file_path),
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=10,
+            file_size_bytes=file_path.stat().st_size,
+        )
+        db.add(recording)
+        db.commit()
+        recording_id = recording.id
+
+    monkeypatch.setattr(
+        "app.api.v1.cameras.validate_storage_file_path",
+        lambda _: file_path,
+    )
+
+    def fail_commit(self):
+        raise RuntimeError("simulated commit failure")
+
+    monkeypatch.setattr(Session, "commit", fail_commit)
+
+    with pytest.raises(RuntimeError, match="simulated commit failure"):
+        client.request(
+            "DELETE",
+            f"/api/cameras/{camera_id}",
+            headers={"X-CSRF-Token": csrf_token},
+            json={
+                "current_password": "TestPassword123!",
+                "preserve_recordings": False,
+            },
+        )
+
+    assert file_path.exists() is True
+
+    with test_environment["session_factory"]() as db:
+        assert db.get(Camera, camera_id) is not None
+        assert db.get(Recording, recording_id) is not None

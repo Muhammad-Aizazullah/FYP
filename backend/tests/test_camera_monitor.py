@@ -80,3 +80,31 @@ def test_camera_monitor_requires_two_failures_before_offline(
 
     assert monitor.get_status(camera_id)["status"] == "offline"
     assert stopped == [camera_id]
+
+
+
+def test_camera_monitor_does_not_restore_deleted_camera_state(
+    test_environment,
+):
+    with test_environment["session_factory"]() as db:
+        camera = Camera(
+            name="Deleted Camera",
+            location="Test Room",
+            description="Test",
+            stream_type="rtsp",
+            stream_url="rtsp://camera.local/stream",
+            is_active=True,
+            created_by=test_environment["users"]["admin"].id,
+        )
+        db.add(camera)
+        db.commit()
+        camera_id = camera.id
+
+    monitor = CameraMonitor(
+        session_factory=test_environment["session_factory"],
+        probe=lambda _: {"available": True, "streams": [{"codec_type": "video"}]},
+    )
+    monitor.clear_camera(camera_id)
+    monitor.check_once()
+
+    assert monitor.get_status(camera_id)["status"] == "unknown"

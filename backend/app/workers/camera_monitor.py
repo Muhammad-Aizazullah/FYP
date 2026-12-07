@@ -26,6 +26,7 @@ class CameraMonitor:
         self._interval_seconds = interval_seconds
         self._failure_threshold = failure_threshold
         self._states: dict[uuid.UUID, dict] = {}
+        self._deleted_camera_ids: set[uuid.UUID] = set()
         self._lock = threading.RLock()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -57,6 +58,12 @@ class CameraMonitor:
     def reset(self) -> None:
         with self._lock:
             self._states.clear()
+            self._deleted_camera_ids.clear()
+
+    def clear_camera(self, camera_id: uuid.UUID) -> None:
+        with self._lock:
+            self._states.pop(camera_id, None)
+            self._deleted_camera_ids.add(camera_id)
 
     def get_status(self, camera_id: uuid.UUID) -> dict:
         with self._lock:
@@ -95,6 +102,10 @@ class CameraMonitor:
             )
 
         for camera_id, _, is_active in camera_data:
+            with self._lock:
+                if camera_id in self._deleted_camera_ids:
+                    continue
+
             checked_at = datetime.now(UTC)
 
             if not is_active:

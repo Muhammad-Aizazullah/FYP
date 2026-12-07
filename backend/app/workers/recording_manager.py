@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from app.models.camera import Camera
 from app.models.recording import Recording
 from app.services.storage_service import can_start_recording, get_storage_path
-from app.services.stream_service import build_recording_command
+from app.services.stream_service import build_recording_command, validate_recording_file
 
 
 class RecordingManager:
@@ -19,11 +19,16 @@ class RecordingManager:
         self,
         session_factory: sessionmaker | None = None,
         popen_factory: Callable = Popen,
+        max_concurrent_recordings: int = 4,
     ):
+        if max_concurrent_recordings < 1:
+            raise ValueError("The recording process limit must be at least one.")
         self._session_factory = session_factory
         self._popen_factory = popen_factory
+        self._max_concurrent_recordings = max_concurrent_recordings
         self._processes: dict[uuid.UUID, tuple[Popen, uuid.UUID, float]] = {}
         self._monitor_threads: dict[uuid.UUID, threading.Thread] = {}
+        self._deleting_cameras: set[uuid.UUID] = set()
         self._lock = threading.RLock()
 
     def configure(self, session_factory: sessionmaker) -> None:
@@ -45,15 +50,51 @@ class RecordingManager:
             entry = self._processes.get(camera_id)
             return bool(entry and entry[0].poll() is None)
 
+    def begin_camera_deletion(self, camera_id: uuid.UUID) -> bool:
+        with self._lock:
+            if camera_id in self._deleting_cameras:
+                return False
+            self._deleting_cameras.add(camera_id)
+            has_process_entry = camera_id in self._processes
+
+        if has_process_entry:
+            try:
+                stopped = self.stop(camera_id)
+            except Exception:
+                stopped = False
+
+            if not stopped:
+                self.end_camera_deletion(camera_id)
+                return False
+
+        return True
+
+    def end_camera_deletion(self, camera_id: uuid.UUID) -> None:
+        with self._lock:
+            self._deleting_cameras.discard(camera_id)
+
     def start(self, camera: Camera) -> Recording:
         if self._session_factory is None:
             raise RuntimeError("Recording manager has not been initialized.")
 
         with self._lock:
+            if camera.id in self._deleting_cameras:
+                raise ValueError("This camera is being deleted.")
+
             existing = self._processes.get(camera.id)
             if existing and existing[0].poll() is None:
                 raise ValueError("This camera is already recording.")
             self._processes.pop(camera.id, None)
+
+            active_count = sum(
+                process.poll() is None
+                for process, _, _ in self._processes.values()
+            )
+            if active_count >= self._max_concurrent_recordings:
+                raise ValueError(
+                    f"The maximum of {self._max_concurrent_recordings} concurrent "
+                    "recordings has been reached."
+                )
 
             if not camera.is_active:
                 raise ValueError("This camera is inactive.")
@@ -69,6 +110,8 @@ class RecordingManager:
             recording = Recording(
                 camera_id=camera.id,
                 camera_name_snapshot=camera.name,
+                camera_location_snapshot=camera.location,
+                camera_description_snapshot=camera.description,
                 file_name=filename,
                 file_path=str(output_path),
                 status="recording",
@@ -93,10 +136,17 @@ class RecordingManager:
                     shell=False,
                 )
             except Exception:
+                try:
+                    output_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
                 with self._session_factory() as db:
                     failed = db.get(Recording, recording_id)
                     if failed is not None:
-                        db.delete(failed)
+                        failed.status = "failed"
+                        failed.ended_at = datetime.now(UTC)
+                        failed.duration_seconds = 0
+                        failed.file_size_bytes = 0
                         db.commit()
                 raise
 
@@ -139,11 +189,17 @@ class RecordingManager:
                     process.wait(timeout=5)
                 except Exception:
                     process.kill()
+                    try:
+                        process.wait(timeout=5)
+                    except Exception:
+                        return False
 
         thread = self._monitor_threads.get(camera_id)
         if thread and thread is not threading.current_thread():
             thread.join(timeout=timeout_seconds + 2)
-        return True
+            if thread.is_alive():
+                return False
+        return process.poll() is not None
 
     def stop_all(self, timeout_seconds: int = 10) -> None:
         with self._lock:
@@ -162,15 +218,21 @@ class RecordingManager:
         return_code = process.wait()
         ended = datetime.now(UTC)
         duration = max(0, int(time.monotonic() - started))
-        file_size = output_path.stat().st_size if output_path.is_file() else 0
+        try:
+            file_size = output_path.stat().st_size if output_path.is_file() else 0
+        except OSError:
+            file_size = 0
 
         try:
             with self._session_factory() as db:
                 recording = db.get(Recording, recording_id)
                 if recording is not None:
-                    recording.status = (
-                        "completed" if return_code == 0 and file_size > 0 else "failed"
+                    is_valid = (
+                        return_code == 0
+                        and file_size > 0
+                        and validate_recording_file(output_path)
                     )
+                    recording.status = "completed" if is_valid else "failed"
                     recording.ended_at = ended
                     recording.duration_seconds = duration
                     recording.file_size_bytes = file_size

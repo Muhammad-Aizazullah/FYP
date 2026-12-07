@@ -130,50 +130,56 @@ def list_recordings(
     }
 
 
+def _get_completed_recording_file(recording_id, db, current_user):
+    recording = get_recording(db, recording_id)
+
+    if recording is None or not user_can_access_recording(db, current_user, recording):
+        raise HTTPException(status_code=404, detail="Recording not found.")
+
+    if recording.status != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail="Only completed recordings can be played or downloaded.",
+        )
+
+    try:
+        file_path = validate_storage_file_path(recording.file_path)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Recording file not found.") from None
+
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Recording file not found.")
+
+    return recording, file_path
+
+
+@router.get("/{recording_id}/playback")
+def playback_recording(
+    recording_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    recording, file_path = _get_completed_recording_file(recording_id, db, current_user)
+    return FileResponse(
+        path=file_path,
+        media_type="video/mp4",
+        filename=Path(recording.file_name).name,
+        content_disposition_type="inline",
+    )
+
+
 @router.get("/{recording_id}/download")
 def download_recording(
     recording_id: uuid.UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    recording = get_recording(db, recording_id)
-
-    if recording is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Recording not found.",
-        )
-
-    if not user_can_access_recording(db, current_user, recording):
-        raise HTTPException(
-            status_code=404,
-            detail="Recording not found.",
-        )
-
-    if recording.status != "completed":
-        raise HTTPException(
-            status_code=409,
-            detail="Only completed recordings can be downloaded.",
-        )
-
-    try:
-        file_path = validate_storage_file_path(recording.file_path)
-    except ValueError:
-        raise HTTPException(
-            status_code=404,
-            detail="Recording file not found.",
-        ) from None
-
-    if not file_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Recording file not found.",
-        )
-
+    recording, file_path = _get_completed_recording_file(recording_id, db, current_user)
     return FileResponse(
         path=file_path,
         media_type="video/mp4",
         filename=Path(recording.file_name).name,
+        content_disposition_type="attachment",
     )
 
 
@@ -224,19 +230,18 @@ def delete_recording(
             detail="Recording file not found.",
         ) from None
 
-    if not file_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Recording file not found.",
+    staged_path = None
+    if file_path.is_file():
+        staged_path = file_path.with_name(
+            f".{file_path.name}.deleting-{uuid.uuid4().hex}"
         )
-
-    try:
-        file_path.unlink()
-    except OSError:
-        raise HTTPException(
-            status_code=500,
-            detail="Could not delete the recording file.",
-        ) from None
+        try:
+            file_path.replace(staged_path)
+        except OSError:
+            raise HTTPException(
+                status_code=500,
+                detail="Could not stage the recording file for deletion.",
+            ) from None
 
     db.delete(recording)
 
@@ -244,6 +249,21 @@ def delete_recording(
         db.commit()
     except Exception:
         db.rollback()
-        raise
+        try:
+            if staged_path is not None and staged_path.exists():
+                staged_path.replace(file_path)
+        finally:
+            raise
 
-    return {"message": "Recording deleted successfully."}
+    file_removed = False
+    if staged_path is not None:
+        try:
+            staged_path.unlink(missing_ok=True)
+            file_removed = not staged_path.exists()
+        except OSError:
+            file_removed = False
+
+    return {
+        "message": "Recording deleted successfully.",
+        "file_removed": file_removed,
+    }
