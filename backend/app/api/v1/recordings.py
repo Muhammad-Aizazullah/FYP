@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -183,7 +183,7 @@ def playback_recording(
     recording_id: uuid.UUID,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-    range_header: str | None = Query(default=None, alias="Range"),
+    range_header: str | None = Header(default=None, alias="Range"),
 ):
     recording = get_recording(db, recording_id)
     if recording is None or not user_can_access_recording(db, current_user, recording):
