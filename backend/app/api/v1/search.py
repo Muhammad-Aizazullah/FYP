@@ -16,7 +16,7 @@ from app.schemas.search import TextSearchRequest
 from app.services.clip_service import clip_embedding_service
 from app.services.recording_service import user_can_access_recording
 from app.services.search_service import get_search_index_status, search_video_frames
-from app.services.storage_service import get_storage_path, validate_storage_file_path
+from app.services.storage_service import validate_storage_file_path
 
 router = APIRouter(prefix="/api/search", tags=["Semantic Search"])
 MANAGER_ROLES = {"main_admin", "admin"}
@@ -130,7 +130,7 @@ def preview_indexed_frame(
 
     try:
         file_path = validate_storage_file_path(
-            str(get_storage_path() / Path(frame.frame_relative_path))
+            str(Path(frame.frame_relative_path).joinpath())
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Frame image not found.") from None
