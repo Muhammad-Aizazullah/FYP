@@ -29,6 +29,7 @@ def cleanup_expired_recordings(
         select(Recording).where(
             Recording.started_at < cutoff,
             Recording.status != "recording",
+            Recording.index_status != "processing",
         )
     ).all()
 
