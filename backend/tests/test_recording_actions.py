@@ -172,3 +172,47 @@ def test_admin_can_play_recording_with_http_range(
     assert response.content == b"2345"
     assert response.headers["content-range"] == "bytes 2-5/10"
     assert response.headers["accept-ranges"] == "bytes"
+
+
+def test_admin_can_remove_recording_metadata_when_media_file_is_missing(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    configure_storage(monkeypatch, tmp_path)
+
+    missing_file = tmp_path / "missing.mp4"
+    recording_id = create_recording_for_missing_file(test_environment, missing_file)
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+
+    response = client.request(
+        "DELETE",
+        f"/api/recordings/{recording_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={"current_password": "TestPassword123!"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["file_removed"] is False
+
+    with test_environment["session_factory"]() as db:
+        assert db.get(Recording, recording_id) is None
+
+
+def create_recording_for_missing_file(test_environment, file_path):
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=None,
+            camera_name_snapshot="Missing Media Camera",
+            file_name=file_path.name,
+            file_path=str(file_path),
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=60,
+            file_size_bytes=100,
+        )
+        db.add(recording)
+        db.commit()
+        db.refresh(recording)
+        return recording.id
