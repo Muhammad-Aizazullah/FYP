@@ -14,6 +14,9 @@ import { renderCameras } from "./js/pages/cameras";
 import { renderRecordings } from "./js/pages/recordings";
 import { renderIncidents } from "./js/pages/incidents";
 import { renderNotifications } from "./js/pages/notifications";
+import { renderUsers } from "./js/pages/users";
+import { renderSettings } from "./js/pages/settings";
+import { renderProfile } from "./js/pages/profile";
 import {
   renderForgotPassword,
   renderLogin,
@@ -42,7 +45,10 @@ function showWorkspace(user: AuthUser): void {
     cameras: "Cameras",
     recordings: "Recordings",
     incidents: "Incidents",
-    notifications: "Notifications"
+    notifications: "Notifications",
+    users: "User management",
+    settings: "System settings",
+    profile: "Profile"
   };
 
   const renderCurrentPage = (): void => {
@@ -66,6 +72,12 @@ function showWorkspace(user: AuthUser): void {
       void renderIncidents(page);
     } else if (selectedPage === "notifications") {
       void renderNotifications(page);
+    } else if (selectedPage === "users") {
+      void renderUsers(page, user);
+    } else if (selectedPage === "settings") {
+      void renderSettings(page);
+    } else if (selectedPage === "profile") {
+      renderProfile(page, user);
     } else {
       void renderDashboard(page);
     }
