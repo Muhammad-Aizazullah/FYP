@@ -18,6 +18,8 @@ class Recording(Base):
         index=True,
     )
     camera_name_snapshot: Mapped[str] = mapped_column(String(150), nullable=False)
+    camera_location_snapshot: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    camera_description_snapshot: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     file_path: Mapped[str] = mapped_column(String(1024), nullable=False, unique=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="completed")
