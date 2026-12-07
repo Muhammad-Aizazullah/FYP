@@ -1,5 +1,6 @@
 import smtplib
 import ssl
+from datetime import datetime
 from email.message import EmailMessage
 
 from app.core.config import get_settings
@@ -9,7 +10,7 @@ def send_invitation_email(
     recipient: str,
     full_name: str,
     invitation_url: str,
-    expires_at,
+    expires_at: datetime,
 ) -> None:
     settings = get_settings()
 
