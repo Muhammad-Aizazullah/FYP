@@ -39,6 +39,13 @@ class Settings(BaseSettings):
     ai_max_frames_per_recording: int = Field(default=500, ge=1, le=5000)
     ai_max_upload_mb: int = Field(default=10, ge=1, le=50)
 
+    object_detection_enabled: bool = False
+    yolo_model_path: str = "yolov8n.pt"
+    object_detection_local_only: bool = False
+    object_detection_confidence: float = Field(default=0.35, ge=0.05, le=0.95)
+    object_detection_frame_interval_seconds: int = Field(default=5, ge=1, le=300)
+    object_detection_max_frames: int = Field(default=500, ge=1, le=5000)
+
     frontend_origin: str = "http://127.0.0.1:5173"
 
     smtp_host: str = ""

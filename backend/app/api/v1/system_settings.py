@@ -49,4 +49,11 @@ def get_system_settings(
             "maximum_frames_per_recording": settings.ai_max_frames_per_recording,
             "maximum_upload_mb": settings.ai_max_upload_mb,
         },
+        "object_detection": {
+            "enabled": settings.object_detection_enabled,
+            "model_path": settings.yolo_model_path,
+            "confidence_threshold": settings.object_detection_confidence,
+            "frame_interval_seconds": settings.object_detection_frame_interval_seconds,
+            "maximum_frames_per_recording": settings.object_detection_max_frames,
+        },
     }

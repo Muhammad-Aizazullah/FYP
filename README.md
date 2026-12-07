@@ -19,11 +19,11 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 - HTML and CSS
 - Same-origin API requests with CSRF protection
 
-### Planned AI and Video Investigation
+### Optional Local AI and Video Investigation
 - OpenCV
-- YOLO and ByteTrack
-- CLIP image-to-video semantic search
-- FAISS or Qdrant vector search
+- YOLO object detection and ByteTrack tracking on completed recordings
+- CLIP image-to-video and text-to-video semantic search
+- NumPy cosine-similarity ranking over PostgreSQL-stored embeddings
 
 ## Implemented application areas
 
@@ -35,6 +35,7 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 - Recording start/stop, archive, playback, and downloads
 - Storage quota, reserve capacity, retention cleanup, and recovery
 - Optional local CLIP frame indexing with text-to-video and image-to-video semantic search
+- Optional YOLO and ByteTrack analysis of completed recordings, with permission-filtered detection event history
 - Storage incidents, user notifications, and access-scoped incident visibility
 - Dashboard summary and read-only system settings
 - Liveness and database/storage readiness endpoints
@@ -46,13 +47,14 @@ EyeSecure is a CCTV investigation platform designed to turn passive surveillance
 - Recording archive with preview and download
 - Storage capacity and retention management with manual cleanup for managers
 - Semantic search by natural-language description or reference image, with permission-filtered frame results
+- Object detection history with class/camera filters and links to matching recording timestamps
 - Notifications and active incidents
 - User management and invitations
 - Profile password change and read-only system settings
 
 ## Current development boundary
 
-The core CCTV management and recording workflows are under implementation and automated CI verification. AI semantic search is now implemented as an optional local CLIP indexing/search workflow. Object tracking and the final multi-camera investigation workflow remain separate development work and are not represented as completed features.
+The CCTV management, recording, live monitoring, semantic search, and completed-recording object tracking workflows are implemented with automated CI verification. CLIP and YOLO runtimes remain optional and disabled by default. Live-feed object detection, rule-based incident generation from detections, and the final multi-camera investigation workflow remain separate development work.
 
 ## Repository structure
 
@@ -66,6 +68,10 @@ The core CCTV management and recording workflows are under implementation and au
 ## Local frontend integration
 
 The Vite development server uses `http://127.0.0.1:5173` and proxies `/api` and `/health` requests to the backend. Configure `FRONTEND_ORIGIN` to match the browser origin and `API_PROXY_TARGET` to the backend address in the local environment.
+
+## AI setup
+
+Local semantic search and object tracking are optional. See [Semantic search](docs/semantic-search.md) and [YOLO object detection](docs/object-detection.md) for dependencies and environment settings. Model inference runs locally; model weights may need to be downloaded once before offline use.
 
 ## Email delivery
 

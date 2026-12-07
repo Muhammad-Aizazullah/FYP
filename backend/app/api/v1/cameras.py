@@ -266,6 +266,16 @@ def delete_camera(
     )
     staged_files = []
 
+    if not payload.preserve_recordings and any(
+        recording.index_status == "processing"
+        or recording.detection_status == "processing"
+        for recording in recordings
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="One or more recordings are being processed by an AI worker.",
+        )
+
     if not payload.preserve_recordings:
         try:
             for recording in recordings:

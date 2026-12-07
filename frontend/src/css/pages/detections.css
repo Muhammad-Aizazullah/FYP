@@ -1,0 +1,133 @@
+.detection-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+  margin-bottom: 14px;
+}
+
+.detection-summary > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 15px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.detection-summary span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.detection-summary strong {
+  color: var(--text);
+  font-family: "Manrope", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.detection-disabled-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 13px 15px;
+  border: 1px solid rgba(216, 164, 91, 0.25);
+  border-radius: 7px;
+  color: var(--amber);
+  background: rgba(216, 164, 91, 0.07);
+}
+
+.detection-disabled-notice strong {
+  font-size: 11px;
+}
+
+.detection-disabled-notice span {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.detection-panel {
+  padding: 18px;
+}
+
+.detection-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.detection-filters label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted-strong);
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.detection-filters input,
+.detection-filters select {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  color: var(--text);
+  background: #0d1723;
+  font: inherit;
+  font-size: 10px;
+}
+
+.detection-filters input:focus,
+.detection-filters select:focus {
+  border-color: var(--accent);
+}
+
+.detection-table-wrap {
+  overflow-x: auto;
+}
+
+.detection-table {
+  min-width: 760px;
+}
+
+.detection-class {
+  display: inline-flex;
+  padding: 4px 7px;
+  border: 1px solid rgba(91, 160, 216, 0.25);
+  border-radius: 4px;
+  color: var(--accent);
+  background: rgba(91, 160, 216, 0.08);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.detection-subtime {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.detection-message {
+  margin-top: 10px;
+  color: var(--red);
+  font-size: 10px;
+}
+
+@media (max-width: 720px) {
+  .detection-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detection-filters {
+    grid-template-columns: 1fr;
+  }
+}

@@ -244,6 +244,11 @@ def test_system_settings_is_manager_only_and_excludes_secrets(
         ai_frame_interval_seconds=10,
         ai_max_frames_per_recording=500,
         ai_max_upload_mb=10,
+        object_detection_enabled=True,
+        yolo_model_path="yolov8n.pt",
+        object_detection_confidence=0.35,
+        object_detection_frame_interval_seconds=5,
+        object_detection_max_frames=500,
         smtp_password="must-not-be-returned",
         app_secret_key="must-not-be-returned",
     )

@@ -168,3 +168,20 @@
   color: var(--red);
   background: rgba(220, 119, 119, 0.1);
 }
+
+
+.tracking-completed {
+  color: var(--green);
+  background: rgba(93, 187, 145, 0.1);
+}
+
+.tracking-pending,
+.tracking-processing {
+  color: var(--amber);
+  background: rgba(216, 164, 91, 0.1);
+}
+
+.tracking-failed {
+  color: var(--red);
+  background: rgba(220, 119, 119, 0.1);
+}
