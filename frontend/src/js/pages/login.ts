@@ -1,0 +1,172 @@
+import {
+  confirmPasswordReset,
+  requestPasswordReset,
+  signIn
+} from "../core/auth";
+
+export function renderLogin(
+  root: HTMLElement,
+  onAuthenticated: () => void
+): void {
+  root.innerHTML = `
+    <main class="auth-screen">
+      <section class="auth-card">
+        <a class="brand auth-brand" href="/">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-name">EyeSecure</span>
+        </a>
+        <div class="auth-heading">
+          <span class="eyebrow">SECURE ACCESS</span>
+          <h1>Welcome back</h1>
+          <p>Sign in to access your surveillance workspace.</p>
+        </div>
+        <form id="login-form" class="auth-form">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="name@company.com" required />
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+          <div class="auth-message" id="auth-message" role="alert"></div>
+          <button class="button button-primary auth-submit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <div class="auth-links"><a href="/forgot-password">Forgot password?</a></div>
+        <div class="auth-security"><span class="status-indicator"></span>Protected by secure session authentication</div>
+      </section>
+      <div class="auth-aside">
+        <div class="auth-aside-content">
+          <span class="eyebrow">EYEQ TECH · FAST NUCES</span>
+          <h2>See what matters.<br /><span>Find it faster.</span></h2>
+          <p>A central workspace for monitoring cameras, reviewing recordings and responding to security incidents.</p>
+          <div class="auth-aside-line"></div>
+          <span class="auth-aside-caption">AI-POWERED MULTI-CAMERA VIDEO INVESTIGATION</span>
+        </div>
+      </div>
+    </main>
+  `;
+
+  root.querySelector<HTMLFormElement>("#login-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    const message = root.querySelector<HTMLElement>("#auth-message");
+    if (!button || !message) return;
+
+    button.disabled = true;
+    button.textContent = "Signing in...";
+    message.textContent = "";
+
+    try {
+      await signIn(String(data.get("email") ?? ""), String(data.get("password") ?? ""));
+      onAuthenticated();
+    } catch (error) {
+      message.textContent = error instanceof Error ? error.message : "Sign in failed.";
+      button.disabled = false;
+      button.innerHTML = 'Sign in <span>→</span>';
+    }
+  });
+}
+
+export function renderForgotPassword(root: HTMLElement): void {
+  root.innerHTML = `
+    <main class="auth-screen auth-screen-single">
+      <section class="auth-card">
+        <a class="brand auth-brand" href="/">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-name">EyeSecure</span>
+        </a>
+        <div class="auth-heading">
+          <span class="eyebrow">ACCOUNT RECOVERY</span>
+          <h1>Reset your password</h1>
+          <p>Enter your account email. If an eligible account exists, we will send a secure reset link.</p>
+        </div>
+        <form id="forgot-form" class="auth-form">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="name@company.com" required />
+          <div class="auth-message" id="auth-message" role="status"></div>
+          <button class="button button-primary auth-submit" type="submit">Send reset link <span>→</span></button>
+        </form>
+        <div class="auth-links"><a href="/">Return to sign in</a></div>
+      </section>
+    </main>
+  `;
+
+  root.querySelector<HTMLFormElement>("#forgot-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const email = String(new FormData(form).get("email") ?? "");
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    const message = root.querySelector<HTMLElement>("#auth-message");
+    if (!button || !message) return;
+
+    button.disabled = true;
+    button.textContent = "Sending...";
+    try {
+      const result = await requestPasswordReset(email);
+      message.textContent = result.message;
+      message.classList.add("message-success");
+      button.textContent = "Request sent";
+    } catch (error) {
+      message.textContent = error instanceof Error ? error.message : "The request could not be completed.";
+      button.disabled = false;
+      button.textContent = "Send reset link";
+    }
+  });
+}
+
+export function renderResetPassword(root: HTMLElement, token: string): void {
+  root.innerHTML = `
+    <main class="auth-screen auth-screen-single">
+      <section class="auth-card">
+        <a class="brand auth-brand" href="/">
+          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <span class="brand-name">EyeSecure</span>
+        </a>
+        <div class="auth-heading">
+          <span class="eyebrow">ACCOUNT RECOVERY</span>
+          <h1>Choose a new password</h1>
+          <p>Your reset link can only be used once and expires after 30 minutes.</p>
+        </div>
+        <form id="reset-form" class="auth-form">
+          <label for="new-password">New password</label>
+          <input id="new-password" name="new-password" type="password" autocomplete="new-password" required />
+          <label for="confirm-password">Confirm new password</label>
+          <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required />
+          <div class="auth-message" id="auth-message" role="alert"></div>
+          <button class="button button-primary auth-submit" type="submit">Update password <span>→</span></button>
+        </form>
+        <div class="auth-links"><a href="/">Return to sign in</a></div>
+      </section>
+    </main>
+  `;
+
+  root.querySelector<HTMLFormElement>("#reset-form")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    const password = String(data.get("new-password") ?? "");
+    const confirmation = String(data.get("confirm-password") ?? "");
+    const message = root.querySelector<HTMLElement>("#auth-message");
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (!message || !button) return;
+
+    if (password !== confirmation) {
+      message.textContent = "The passwords do not match.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Updating...";
+    message.textContent = "";
+
+    try {
+      const result = await confirmPasswordReset(token, password);
+      message.textContent = result.message;
+      message.classList.add("message-success");
+      button.textContent = "Password updated";
+    } catch (error) {
+      message.textContent = error instanceof Error ? error.message : "The password could not be updated.";
+      button.disabled = false;
+      button.textContent = "Update password";
+    }
+  });
+}
