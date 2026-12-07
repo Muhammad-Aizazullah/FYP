@@ -144,6 +144,8 @@ def test_dashboard_returns_database_backed_summary_and_scopes_operator_data(
     assert data["recordings"]["total"] == 1
     assert data["recordings"]["completed_last_24_hours"] == 1
     assert data["incidents"]["active"] == 1
+    assert len(data["recent_recordings"]) == 1
+    assert len(data["recent_incidents"]) == 1
     assert data["notifications"]["unread"] == 1
     assert data["storage"]["usage_percent"] == 25
     assert data["generated_at"] is not None
@@ -213,6 +215,8 @@ def test_dashboard_manager_sees_all_camera_incident_and_recording_counts(
     assert response.json()["cameras"]["total"] == 2
     assert response.json()["recordings"]["total"] == 2
     assert response.json()["incidents"]["active"] == 2
+    assert len(response.json()["recent_recordings"]) == 2
+    assert len(response.json()["recent_incidents"]) == 2
 
 
 def test_system_settings_requires_authentication(test_environment):
