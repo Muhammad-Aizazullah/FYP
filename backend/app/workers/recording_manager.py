@@ -1,0 +1,186 @@
+import threading
+import time
+import uuid
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from subprocess import DEVNULL, PIPE, Popen
+
+from sqlalchemy.orm import sessionmaker
+
+from app.models.camera import Camera
+from app.models.recording import Recording
+from app.services.storage_service import can_start_recording, get_storage_path
+from app.services.stream_service import build_recording_command
+
+
+class RecordingManager:
+    def __init__(
+        self,
+        session_factory: sessionmaker | None = None,
+        popen_factory: Callable = Popen,
+    ):
+        self._session_factory = session_factory
+        self._popen_factory = popen_factory
+        self._processes: dict[uuid.UUID, tuple[Popen, uuid.UUID, float]] = {}
+        self._monitor_threads: dict[uuid.UUID, threading.Thread] = {}
+        self._lock = threading.RLock()
+
+    def configure(self, session_factory: sessionmaker) -> None:
+        self._session_factory = session_factory
+
+    def active_recordings(self) -> list[dict]:
+        with self._lock:
+            return [
+                {
+                    "camera_id": str(camera_id),
+                    "recording_id": str(recording_id),
+                }
+                for camera_id, (process, recording_id, _) in self._processes.items()
+                if process.poll() is None
+            ]
+
+    def is_recording(self, camera_id: uuid.UUID) -> bool:
+        with self._lock:
+            entry = self._processes.get(camera_id)
+            return bool(entry and entry[0].poll() is None)
+
+    def start(self, camera: Camera) -> Recording:
+        if self._session_factory is None:
+            raise RuntimeError("Recording manager has not been initialized.")
+
+        with self._lock:
+            existing = self._processes.get(camera.id)
+            if existing and existing[0].poll() is None:
+                raise ValueError("This camera is already recording.")
+            self._processes.pop(camera.id, None)
+
+            if not camera.is_active:
+                raise ValueError("This camera is inactive.")
+            if not can_start_recording():
+                raise ValueError("Storage capacity is insufficient to start recording.")
+
+            now = datetime.now(UTC)
+            folder = get_storage_path() / str(camera.id) / now.strftime("%Y-%m-%d")
+            folder.mkdir(parents=True, exist_ok=True)
+            filename = f"{now.strftime('%H%M%S')}_{uuid.uuid4().hex[:8]}.mp4"
+            output_path = (folder / filename).resolve()
+
+            recording = Recording(
+                camera_id=camera.id,
+                camera_name_snapshot=camera.name,
+                file_name=filename,
+                file_path=str(output_path),
+                status="recording",
+                started_at=now,
+                duration_seconds=0,
+                file_size_bytes=0,
+            )
+
+            with self._session_factory() as db:
+                db.add(recording)
+                db.commit()
+                db.refresh(recording)
+                recording_id = recording.id
+
+            try:
+                command = build_recording_command(camera.stream_url, output_path)
+                process = self._popen_factory(
+                    command,
+                    stdin=PIPE,
+                    stdout=DEVNULL,
+                    stderr=DEVNULL,
+                    shell=False,
+                )
+            except Exception:
+                with self._session_factory() as db:
+                    failed = db.get(Recording, recording_id)
+                    if failed is not None:
+                        db.delete(failed)
+                        db.commit()
+                raise
+
+            started = time.monotonic()
+            self._processes[camera.id] = (process, recording_id, started)
+            monitor = threading.Thread(
+                target=self._monitor,
+                args=(camera.id, process, recording_id, started, output_path),
+                daemon=True,
+                name=f"eyesecure-recording-{camera.id}",
+            )
+            self._monitor_threads[camera.id] = monitor
+            monitor.start()
+
+            with self._session_factory() as db:
+                return db.get(Recording, recording_id)
+
+    def stop(self, camera_id: uuid.UUID, timeout_seconds: int = 15) -> bool:
+        with self._lock:
+            entry = self._processes.get(camera_id)
+            if entry is None:
+                return False
+            process = entry[0]
+
+        if process.poll() is None:
+            try:
+                if process.stdin is not None:
+                    process.stdin.write(b"q\n")
+                    process.stdin.flush()
+                else:
+                    process.terminate()
+            except (BrokenPipeError, OSError):
+                process.terminate()
+
+            try:
+                process.wait(timeout=timeout_seconds)
+            except Exception:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except Exception:
+                    process.kill()
+
+        thread = self._monitor_threads.get(camera_id)
+        if thread and thread is not threading.current_thread():
+            thread.join(timeout=timeout_seconds + 2)
+        return True
+
+    def stop_all(self, timeout_seconds: int = 10) -> None:
+        with self._lock:
+            camera_ids = list(self._processes)
+        for camera_id in camera_ids:
+            self.stop(camera_id, timeout_seconds)
+
+    def _monitor(
+        self,
+        camera_id: uuid.UUID,
+        process: Popen,
+        recording_id: uuid.UUID,
+        started: float,
+        output_path: Path,
+    ) -> None:
+        return_code = process.wait()
+        ended = datetime.now(UTC)
+        duration = max(0, int(time.monotonic() - started))
+        file_size = output_path.stat().st_size if output_path.is_file() else 0
+
+        try:
+            with self._session_factory() as db:
+                recording = db.get(Recording, recording_id)
+                if recording is not None:
+                    recording.status = (
+                        "completed" if return_code == 0 and file_size > 0 else "failed"
+                    )
+                    recording.ended_at = ended
+                    recording.duration_seconds = duration
+                    recording.file_size_bytes = file_size
+                    db.commit()
+        finally:
+            with self._lock:
+                current = self._processes.get(camera_id)
+                if current and current[1] == recording_id:
+                    self._processes.pop(camera_id, None)
+                    self._monitor_threads.pop(camera_id, None)
+
+
+recording_manager = RecordingManager()

@@ -1,0 +1,87 @@
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+from app.core.config import get_settings
+
+
+def get_ffmpeg_binary() -> str:
+    binary = shutil.which(get_settings().ffmpeg_binary)
+    if binary is None:
+        raise RuntimeError(
+            "FFmpeg executable was not found. Install FFmpeg or configure FFMPEG_BINARY."
+        )
+    return binary
+
+
+def get_ffprobe_binary() -> str:
+    binary = shutil.which(get_settings().ffprobe_binary)
+    if binary is None:
+        raise RuntimeError(
+            "FFprobe executable was not found. Install FFmpeg or configure FFPROBE_BINARY."
+        )
+    return binary
+
+
+def build_recording_command(stream_url: str, output_path: Path) -> list[str]:
+    command = [
+        get_ffmpeg_binary(),
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-nostats",
+        "-y",
+    ]
+    if stream_url.lower().startswith("rtsp://"):
+        command.extend(["-rtsp_transport", "tcp"])
+    command.extend(
+        [
+            "-i",
+            stream_url,
+            "-map",
+            "0",
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
+            str(output_path),
+        ]
+    )
+    return command
+
+
+def inspect_stream(stream_url: str, timeout_seconds: int = 12) -> dict:
+    command = [
+        get_ffprobe_binary(),
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type,codec_name,width,height",
+        "-of",
+        "json",
+    ]
+    if stream_url.lower().startswith("rtsp://"):
+        command.extend(["-rtsp_transport", "tcp"])
+    command.append(stream_url)
+
+    try:
+        result = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {"available": False, "streams": []}
+
+    if result.returncode != 0:
+        return {"available": False, "streams": []}
+
+    try:
+        streams = json.loads(result.stdout).get("streams", [])
+    except ValueError:
+        return {"available": False, "streams": []}
+
+    return {"available": bool(streams), "streams": streams}

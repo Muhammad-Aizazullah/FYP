@@ -1,0 +1,149 @@
+from datetime import UTC, datetime
+from types import SimpleNamespace
+
+from app.models.recording import Recording
+from app.services import storage_service
+
+
+def login(client, email):
+    response = client.get("/api/auth/csrf")
+    assert response.status_code == 200
+
+    csrf_token = response.json()["csrf_token"]
+
+    response = client.post(
+        "/api/auth/login",
+        headers={"X-CSRF-Token": csrf_token},
+        json={
+            "email": email,
+            "password": "TestPassword123!",
+        },
+    )
+
+    assert response.status_code == 200
+    return csrf_token
+
+
+def create_recording(test_environment, file_path):
+    with test_environment["session_factory"]() as db:
+        recording = Recording(
+            camera_id=None,
+            camera_name_snapshot="Test Camera",
+            file_name=file_path.name,
+            file_path=str(file_path),
+            status="completed",
+            started_at=datetime.now(UTC),
+            duration_seconds=60,
+            file_size_bytes=file_path.stat().st_size,
+        )
+        db.add(recording)
+        db.commit()
+        db.refresh(recording)
+        return recording.id
+
+
+def configure_storage(monkeypatch, tmp_path):
+    settings = SimpleNamespace(storage_path=str(tmp_path))
+    monkeypatch.setattr(
+        storage_service,
+        "get_settings",
+        lambda: settings,
+    )
+
+
+def test_admin_can_download_recording(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    configure_storage(monkeypatch, tmp_path)
+
+    file_path = tmp_path / "test.mp4"
+    file_path.write_bytes(b"test video content")
+
+    recording_id = create_recording(test_environment, file_path)
+    client = test_environment["client"]
+    login(client, "admin@example.com")
+
+    response = client.get(f"/api/recordings/{recording_id}/download")
+
+    assert response.status_code == 200
+    assert response.content == b"test video content"
+
+
+def test_admin_can_delete_recording(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    configure_storage(monkeypatch, tmp_path)
+
+    file_path = tmp_path / "test.mp4"
+    file_path.write_bytes(b"test video content")
+
+    recording_id = create_recording(test_environment, file_path)
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+
+    response = client.request(
+        "DELETE",
+        f"/api/recordings/{recording_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={"current_password": "TestPassword123!"},
+    )
+
+    assert response.status_code == 200
+    assert file_path.exists() is False
+
+    with test_environment["session_factory"]() as db:
+        assert db.get(Recording, recording_id) is None
+
+
+def test_admin_cannot_delete_with_wrong_password(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    configure_storage(monkeypatch, tmp_path)
+
+    file_path = tmp_path / "test.mp4"
+    file_path.write_bytes(b"test video content")
+
+    recording_id = create_recording(test_environment, file_path)
+    client = test_environment["client"]
+    csrf_token = login(client, "admin@example.com")
+
+    response = client.request(
+        "DELETE",
+        f"/api/recordings/{recording_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={"current_password": "WrongPassword123!"},
+    )
+
+    assert response.status_code == 401
+    assert file_path.exists() is True
+
+
+def test_operator_cannot_delete_recording(
+    test_environment,
+    tmp_path,
+    monkeypatch,
+):
+    configure_storage(monkeypatch, tmp_path)
+
+    file_path = tmp_path / "test.mp4"
+    file_path.write_bytes(b"test video content")
+
+    recording_id = create_recording(test_environment, file_path)
+    client = test_environment["client"]
+    csrf_token = login(client, "operator@example.com")
+
+    response = client.request(
+        "DELETE",
+        f"/api/recordings/{recording_id}",
+        headers={"X-CSRF-Token": csrf_token},
+        json={"current_password": "TestPassword123!"},
+    )
+
+    assert response.status_code == 403
+    assert file_path.exists() is True
