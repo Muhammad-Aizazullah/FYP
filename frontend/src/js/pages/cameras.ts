@@ -202,7 +202,7 @@ function bindCameraManagement(target: HTMLElement, user: AuthUser): void {
             <label>Camera name<input name="name" minlength="2" maxlength="150" required value="${escapeHtml(camera.name)}"></label>
             <label>Location<input name="location" maxlength="255" value="${escapeHtml(camera.location ?? "")}"></label>
             <label>Stream type<select name="stream_type">${["rtsp", "rtsps", "mjpeg", "http", "https"].map((type) => `<option value="${type}" ${camera.stream_type === type ? "selected" : ""}>${type.toUpperCase()}</option>`).join("")}</select></label>
-            <label>Stream URL<input name="stream_url" required maxlength="2048" value="${escapeHtml(camera.stream_url ?? "")}"></label>
+            <label>Replace stream URL (optional)<input name="stream_url" maxlength="2048" placeholder="Leave blank to keep the saved URL"></label>
             <label>Description<textarea name="description" maxlength="2000" rows="3">${escapeHtml(camera.description ?? "")}</textarea></label>
             <label class="camera-toggle-label"><input type="checkbox" name="is_active" ${camera.is_active ? "checked" : ""}> Camera enabled</label>
             <p class="camera-dialog-message" role="alert"></p>
@@ -225,7 +225,7 @@ function bindCameraManagement(target: HTMLElement, user: AuthUser): void {
                 location: data.get("location") || null,
                 description: data.get("description") || null,
                 stream_type: data.get("stream_type"),
-                stream_url: data.get("stream_url"),
+                ...(String(data.get("stream_url") ?? "").trim() ? { stream_url: String(data.get("stream_url")).trim() } : {}),
                 is_active: data.get("is_active") === "on"
               })
             });
