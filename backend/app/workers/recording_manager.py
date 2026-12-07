@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from app.models.camera import Camera
 from app.models.recording import Recording
 from app.services.storage_service import can_start_recording, get_storage_path
-from app.services.stream_service import build_recording_command
+from app.services.stream_service import build_recording_command, validate_recording_file
 
 
 class RecordingManager:
@@ -218,8 +218,9 @@ class RecordingManager:
             with self._session_factory() as db:
                 recording = db.get(Recording, recording_id)
                 if recording is not None:
+                    is_valid = file_size > 0 and validate_recording_file(output_path)
                     recording.status = (
-                        "completed" if return_code == 0 and file_size > 0 else "failed"
+                        "completed" if return_code == 0 and is_valid else "failed"
                     )
                     recording.ended_at = ended
                     recording.duration_seconds = duration
