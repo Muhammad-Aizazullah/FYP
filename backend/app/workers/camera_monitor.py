@@ -153,6 +153,8 @@ class CameraMonitor:
                 if live_stream_manager.is_live(camera_id):
                     live_stream_manager.stop(camera_id)
 
+        live_stream_manager.stop_idle_streams()
+
     def _probe_camera(self, camera_data: tuple) -> tuple[bool, int]:
         _, stream_url, _ = camera_data
 
