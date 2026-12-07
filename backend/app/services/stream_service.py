@@ -61,7 +61,7 @@ def inspect_stream(stream_url: str, timeout_seconds: int = 12) -> dict:
         "-of",
         "json",
     ]
-    if stream_url.lower().startswith("rtsp://"):
+    if stream_url.lower().startswith(("rtsp://", "rtsps://")):
         command.extend(["-rtsp_transport", "tcp"])
     command.append(stream_url)
 
