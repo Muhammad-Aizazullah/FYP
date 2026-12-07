@@ -21,8 +21,8 @@ from app.core.passwords import hash_password, verify_password
 from app.core.sessions import create_session, revoke_session
 from app.db.session import get_db
 from app.dependencies.auth import get_current_user
-from app.models.user import User
 from app.models.password_reset_token import PasswordResetToken
+from app.models.user import User
 from app.models.user_session import UserSession
 from app.schemas.auth import (
     AuthMessage,
