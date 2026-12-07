@@ -1,6 +1,7 @@
-from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
+
+from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from app.core.password_policy import validate_password
 from app.core.passwords import hash_password
