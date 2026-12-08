@@ -64,7 +64,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
             </div>
             <span class="incident-status">Active</span>
           </article>
-        `).join("") : '<div class="empty-state">No incidents have been reported for the selected camera.</div>'}
+        `).join("") : '<div class="empty-state">No incident records are available. This register displays events reported by EyeSecure; it does not generate detections itself.</div>'}
       </section>
     `;
 
