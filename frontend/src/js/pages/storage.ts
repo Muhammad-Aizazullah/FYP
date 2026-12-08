@@ -67,9 +67,9 @@ export async function renderStorage(target: HTMLElement, user: AuthUser): Promis
     });
 
     target.querySelector<HTMLButtonElement>("[data-cleanup]")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget as HTMLButtonElement;
       const accepted = await confirmAction({ title: "Run recording cleanup?", message: "Expired recordings beyond the retention period will be permanently removed. Active recordings are not affected.", confirmLabel: "Run cleanup", danger: true });
       if (!accepted) return;
-      const button = event.currentTarget as HTMLButtonElement;
       const message = target.querySelector<HTMLElement>("#storage-message");
       button.disabled = true;
       try {
