@@ -135,7 +135,7 @@ export async function renderMonitoring(
       const cameraId = card.dataset.monitorCard;
       if (!cameraId) return;
       const saved = cameraDimensions[cameraId];
-      if (saved && !window.matchMedia("(max-width: 760px)").matches) { card.style.width = `${saved.width}px`; card.style.height = `${saved.height}px`; }
+      if (saved && !window.matchMedia("(max-width: 760px)").matches) { card.style.flex = "0 1 auto"; card.style.width = `${saved.width}px`; card.style.height = `${saved.height}px`; }
       const observer = new ResizeObserver((entries) => {
         const size = entries[0]?.contentRect;
         if (!size || size.width < 280 || size.height < 220 || window.matchMedia("(max-width: 760px)").matches) return;
@@ -160,6 +160,7 @@ export async function renderMonitoring(
             const dy = moveEvent.clientY - startY;
             const width = direction.includes("e") ? startWidth + dx : direction.includes("w") ? startWidth - dx : startWidth;
             const height = direction.includes("s") ? startHeight + dy : direction.includes("n") ? startHeight - dy : startHeight;
+            card.style.flex = "0 1 auto";
             card.style.width = `${Math.max(280, Math.min(width, 1100))}px`;
             card.style.height = `${Math.max(240, Math.min(height, 1000))}px`;
           };
