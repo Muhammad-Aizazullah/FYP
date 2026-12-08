@@ -380,7 +380,7 @@ function showCameraOperationError(target: HTMLElement, cameraId: string, error: 
     card.append(message);
   }
   const raw = error instanceof Error ? error.message : "Recording could not be started.";
-  message.textContent = raw.replace(/(rtsp|rtsps|https?):\\/\\/[^/@\\s]+:[^/@\\s]+@/gi, "$1://[credentials]@");
+  message.textContent = raw.replace(/((?:rtsp|rtsps|https?):\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[credentials]@");
 }
 
 function showPageError(target: HTMLElement, error: unknown): void {
