@@ -48,7 +48,7 @@ export async function renderActivityLogs(target: HTMLElement): Promise<void> {
       const data = await apiRequest<AuditLogsResponse>(`/api/audit-logs?${params.toString()}`);
       target.innerHTML = `
         <div class="page-heading">
-          <div><span class="eyebrow">SECURITY & ACCOUNTABILITY</span><h1>Activity logs</h1><p class="page-description">Review successful account and system changes performed by users.</p></div>
+          <div><span class="eyebrow">SECURITY & ACCOUNTABILITY</span><h1>Activity logs</h1><p class="page-description">Review successful sign-ins and account or system changes performed by users.</p></div>
           <button class="button button-secondary" type="button" data-refresh>Refresh</button>
         </div>
         <section class="panel audit-filters">
