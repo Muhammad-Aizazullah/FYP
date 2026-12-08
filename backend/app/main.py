@@ -71,9 +71,9 @@ if (FRONTEND_DIST / "assets").is_dir():
 
 app.include_router(auth_router)
 app.include_router(users_router)
+app.include_router(camera_health_router)
 app.include_router(cameras_router)
 app.include_router(dashboard_router)
-app.include_router(camera_health_router)
 app.include_router(live_streams_router)
 app.include_router(recordings_router)
 app.include_router(storage_router)
