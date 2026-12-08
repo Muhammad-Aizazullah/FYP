@@ -48,6 +48,7 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
             <p class="settings-description">${canEdit ? "Changes are saved to the database and applied to storage checks and automatic retention cleanup." : "Only the Main Admin can change system-wide recording and storage policies."}</p>
             <button class="button button-primary" type="submit" ${canEdit ? "" : "disabled"}>Save changes</button>
           </div>
+          <p class="settings-note">Reducing the retention period can permanently remove older recordings during the next automatic cleanup.</p>
           <div class="settings-feedback" data-settings-feedback role="status" aria-live="polite"></div>
         </form>
       </section>
