@@ -33,21 +33,21 @@ export async function renderStorage(target: HTMLElement, user: AuthUser): Promis
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">MEDIA INFRASTRUCTURE</span><h1>Storage management</h1><p class="page-description">Review recording capacity, reserve space and retention policy.</p></div>
+        <div><span class="eyebrow">RECORDINGS</span><h1>Storage</h1><p class="page-description">See how much space recordings use and how much room is left.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
       <section class="panel storage-overview-panel">
         <div class="storage-overview-top">
-          <div><span class="eyebrow">APPLICATION STORAGE QUOTA</span><h2>${formatBytes(data.used_bytes)} <small>used of ${formatBytes(data.maximum_bytes)}</small></h2></div>
+          <div><span class="eyebrow">RECORDING SPACE LIMIT</span><h2>${formatBytes(data.used_bytes)} <small>used of ${formatBytes(data.maximum_bytes)}</small></h2></div>
           <span class="storage-state ${data.can_record ? "state-ready" : "state-warning"}"><span></span>${data.can_record ? "Recording capacity available" : "Recording capacity low"}</span>
         </div>
         <div class="storage-track storage-track-large"><span style="width:${width}%"></span></div>
-        <div class="storage-details"><span>${width.toFixed(1)}% of application quota used</span><span>${formatBytes(data.available_bytes)} available after quota and disk reserve</span></div>
+        <div class="storage-details"><span>${width.toFixed(1)}% of the recording limit used</span><span>${formatBytes(data.available_bytes)} available for new recordings</span></div>
       </section>
       <div class="storage-metrics-grid">
-        <article class="metric-card"><span class="metric-label">Reserved capacity</span><div class="metric-value">${formatBytes(data.reserve_bytes)}</div><div class="metric-foot">Kept free for system stability</div></article>
-        <article class="metric-card"><span class="metric-label">Physical disk free</span><div class="metric-value">${formatBytes(data.physical_free_bytes)}</div><div class="metric-foot">Free of ${formatBytes(data.physical_total_bytes)} total filesystem capacity</div></article>
-        <article class="metric-card"><span class="metric-label">Retention period</span><div class="metric-value">${data.retention_days}<small>days</small></div><div class="metric-foot">Maximum policy: 14 days</div></article>
+        <article class="metric-card"><span class="metric-label">Space kept free</span><div class="metric-value">${formatBytes(data.reserve_bytes)}</div><div class="metric-foot">Held back so the disk does not fill completely</div></article>
+        <article class="metric-card"><span class="metric-label">Free space on this drive</span><div class="metric-value">${formatBytes(data.physical_free_bytes)}</div><div class="metric-foot">Out of ${formatBytes(data.physical_total_bytes)} total drive capacity</div></article>
+        <article class="metric-card"><span class="metric-label">Keep recordings for</span><div class="metric-value">${data.retention_days}<small>days</small></div><div class="metric-foot">Current automatic cleanup period</div></article>
       </div>
       <section class="panel retention-panel">
         <div class="panel-heading"><div><span class="eyebrow">AUTOMATED CLEANUP</span><h2>Recording retention</h2></div></div>
