@@ -196,7 +196,7 @@ def test_dashboard_manager_sees_all_camera_incident_and_recording_counts(
     )
     monkeypatch.setattr(
         "app.api.v1.dashboard.get_storage_status",
-        lambda: {
+        lambda _db=None: {
             "maximum_bytes": 1000,
             "used_bytes": 0,
             "available_bytes": 1000,
