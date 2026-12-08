@@ -59,20 +59,7 @@ export function renderApplicationShell(
           <a class="nav-item ${user.role === "security_operator" ? "is-disabled" : ""}" data-page="settings" href="${user.role === "security_operator" ? "#" : "#settings"}" ${user.role === "security_operator" ? 'aria-disabled="true" tabindex="-1"' : ""}>
             <span class="nav-icon">${icon("settings")}</span><span>Settings</span>
           </a>
-          <div class="sidebar-status">
-            <span class="status-indicator"></span>
-            <span>Session authenticated</span>
-          </div>
-          <div class="sidebar-user">
-            <div class="user-avatar">${escapeInitials(user.full_name)}</div>
-            <div class="user-meta">
-              <strong>${escapeHtml(user.full_name)}</strong>
-              <span>${formatRole(user.role)}</span>
-            </div>
-            <button class="icon-button logout-button" type="button" aria-label="Sign out" title="Sign out">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
-            </button>
-          </div>
+
         </div>
       </aside>
       <main class="main-area">
@@ -81,7 +68,17 @@ export function renderApplicationShell(
           <div class="topbar-right">
             <span class="topbar-date" id="current-date"></span>
             <span class="topbar-separator"></span>
-            <div class="topbar-user"><span class="status-indicator"></span><span>Secure session</span></div>
+            <button class="topbar-action theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            </button>
+            <div class="profile-menu-wrap">
+              <button class="topbar-action profile-menu-button" type="button" aria-label="Open profile menu" aria-expanded="false" title="Account">${icon("profile")}</button>
+              <div class="profile-menu" hidden>
+                <div class="profile-menu-heading"><strong>${escapeHtml(user.full_name)}</strong><span>${escapeHtml(user.email)} · ${escapeHtml(formatRole(user.role))}</span></div>
+                <a class="profile-menu-link" href="#profile">Manage profile</a>
+                <button class="profile-menu-logout" type="button">Sign out</button>
+              </div>
+            </div>
           </div>
         </header>
         <section class="page-content" id="page-content"></section>
@@ -99,7 +96,47 @@ export function renderApplicationShell(
     }).format(new Date());
   }
 
-  root.querySelector<HTMLButtonElement>(".logout-button")?.addEventListener("click", onLogout);
+  const themeButton = root.querySelector<HTMLButtonElement>(".theme-toggle");
+  const profileButton = root.querySelector<HTMLButtonElement>(".profile-menu-button");
+  const profileMenu = root.querySelector<HTMLElement>(".profile-menu");
+  const applyTheme = (theme: "dark" | "light"): void => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem("eyesecure:theme", theme); } catch { return; }
+  };
+  const getTheme = (): "dark" | "light" => {
+    try { return localStorage.getItem("eyesecure:theme") === "light" ? "light" : "dark"; } catch { return "dark"; }
+  };
+  const updateThemeButton = (): void => {
+    const selected = getTheme();
+    if (!themeButton) return;
+    themeButton.setAttribute("aria-label", selected === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    themeButton.title = selected === "dark" ? "Light theme" : "Dark theme";
+    themeButton.innerHTML = selected === "dark"
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>';
+  };
+  applyTheme(getTheme());
+  updateThemeButton();
+  themeButton?.addEventListener("click", () => { applyTheme(getTheme() === "dark" ? "light" : "dark"); updateThemeButton(); });
+  profileButton?.addEventListener("click", () => {
+    if (!profileMenu) return;
+    const open = profileMenu.hidden;
+    profileMenu.hidden = !open;
+    profileButton.setAttribute("aria-expanded", String(open));
+  });
+  root.querySelector<HTMLAnchorElement>(".profile-menu-link")?.addEventListener("click", () => {
+    if (profileMenu) profileMenu.hidden = true;
+    profileButton?.setAttribute("aria-expanded", "false");
+  });
+  root.querySelector<HTMLButtonElement>(".profile-menu-logout")?.addEventListener("click", onLogout);
+  document.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof Node) || !profileMenu || !profileButton) return;
+    if (!profileMenu.contains(target) && !profileButton.contains(target)) { profileMenu.hidden = true; profileButton.setAttribute("aria-expanded", "false"); }
+  });
+  root.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && profileMenu && profileButton) { profileMenu.hidden = true; profileButton.setAttribute("aria-expanded", "false"); profileButton.focus(); }
+  });
   return root.querySelector<HTMLElement>("#page-content") as HTMLElement;
 }
 
