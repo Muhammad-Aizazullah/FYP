@@ -176,7 +176,7 @@
 }
 
 .metric-icon-slate {
-  color: #a9b8c9;
+  color: var(--muted-strong);
   background: rgba(145, 164, 184, 0.1);
 }
 
@@ -262,7 +262,7 @@
 }
 
 .health-unknown {
-  background: #78899c;
+  background: var(--muted);
 }
 
 .health-row strong {
@@ -324,7 +324,7 @@
   height: 7px;
   overflow: hidden;
   border-radius: 10px;
-  background: #253447;
+  background: var(--surface-inset);
 }
 
 .storage-track span {
