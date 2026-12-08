@@ -63,3 +63,21 @@
     min-width: 0;
   }
 }
+
+.incident-search {
+  margin: 0 0 12px;
+}
+.incident-search input {
+  max-width: 360px;
+  min-height: 38px;
+}
+.incident-row[hidden] {
+  display: none;
+}
+:root[data-theme="light"] .incident-row {
+  border-color: var(--border-soft);
+}
+:root[data-theme="light"] .incident-severity {
+  color: #8d5e27;
+  background: rgba(154, 107, 50, 0.1);
+}
