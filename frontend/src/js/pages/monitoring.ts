@@ -80,7 +80,7 @@ export async function renderMonitoring(
     target.innerHTML = `
       <div class="page-heading">
         <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
-        <button class="button button-secondary" data-refresh type="button">Refresh</button>
+        <div class="page-heading-actions"><button class="button button-secondary" data-reset-layout type="button">Reset layout</button><button class="button button-secondary" data-refresh type="button">Refresh</button></div>
       </div>
       <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity. Pin important cameras and adjust each viewing window to suit your workspace.</div>
       <section class="monitoring-grid">
@@ -98,7 +98,7 @@ export async function renderMonitoring(
                 <div><h2>${escapeHtml(camera.name)}</h2><span>${escapeHtml(camera.location ?? "Location not set")}</span></div>
                 <div class="monitor-heading-actions">
                   <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
-                  <button class="monitor-pin-button ${pinnedCameraIds.has(camera.id) ? "is-pinned" : ""}" data-pin="${escapeHtml(camera.id)}" type="button" aria-pressed="${pinnedCameraIds.has(camera.id)}">${pinnedCameraIds.has(camera.id) ? "★ Pinned" : "☆ Pin"}</button>
+                  <button class="monitor-pin-button ${pinnedCameraIds.has(camera.id) ? "is-pinned" : ""}" data-pin="${escapeHtml(camera.id)}" type="button" aria-pressed="${pinnedCameraIds.has(camera.id)}">${pinnedCameraIds.has(camera.id) ? "★ Pinned" : "☆ Pin"}</button><button class="monitor-pin-button" data-maximize="${escapeHtml(camera.id)}" type="button" aria-pressed="false">Maximize</button>
                 </div>
               </div>
               <div class="monitor-video-wrap">
@@ -181,6 +181,7 @@ export async function renderMonitoring(
     let draggedCameraId: string | null = null;
     target.querySelectorAll<HTMLElement>("[data-monitor-card]").forEach((card) => {
       card.addEventListener("dragstart", (event) => {
+        if (event.target instanceof HTMLElement && event.target.closest("button")) { event.preventDefault(); return; }
         draggedCameraId = card.dataset.monitorCard ?? null;
         card.classList.add("is-dragging");
         if (event.dataTransfer) {
@@ -211,6 +212,28 @@ export async function renderMonitoring(
         saveCameraOrder(user.id, ids);
         void renderMonitoring(target, user);
       });
+    });
+    target.querySelectorAll<HTMLButtonElement>("[data-maximize]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const cameraId = button.dataset.maximize;
+        if (!cameraId) return;
+        const card = target.querySelector<HTMLElement>('[data-monitor-card="' + cameraId + '"]');
+        if (!card) return;
+        const maximized = !card.classList.contains("is-maximized");
+        target.querySelectorAll<HTMLElement>(".monitor-card.is-maximized").forEach((item) => {
+          item.classList.remove("is-maximized");
+          const control = item.querySelector<HTMLButtonElement>("[data-maximize]");
+          if (control) { control.textContent = "Maximize"; control.setAttribute("aria-pressed", "false"); }
+        });
+        if (maximized) { card.classList.add("is-maximized"); button.textContent = "Restore"; button.setAttribute("aria-pressed", "true"); }
+      });
+    });
+    target.querySelector<HTMLButtonElement>("[data-reset-layout]")?.addEventListener("click", () => {
+      try {
+        localStorage.removeItem("eyesecure:camera-dimensions:" + user.id);
+        localStorage.removeItem("eyesecure:camera-order:" + user.id);
+      } catch { return; }
+      void renderMonitoring(target, user);
     });
     target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
       void renderMonitoring(target, user);
