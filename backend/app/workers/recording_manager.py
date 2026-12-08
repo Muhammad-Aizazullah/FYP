@@ -186,13 +186,13 @@ class RecordingManager:
                 else str(raw_line)
             )
             line = re.sub(
-                r"(?i)\\b(https?|rtsps?)://([^/@\\s]+)@",
-                r"\\1://[credentials-redacted]@",
+                r"(?i)\b(https?|rtsps?)://([^/@\s]+)@",
+                r"\1://[credentials-redacted]@",
                 line,
             )
             line = re.sub(
-                r"(?i)([?&](?:password|token|key)=)[^&\\s]+",
-                r"\\1[redacted]",
+                r"(?i)([?&](?:password|token|key)=)[^&\s]+",
+                r"\1[redacted]",
                 line,
             )
             if line.strip():
