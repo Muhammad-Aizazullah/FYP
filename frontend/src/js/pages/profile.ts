@@ -69,7 +69,7 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
     message.classList.remove("message-success");
     try {
       const result = await apiRequest<AuthMessage>("/api/auth/change-password", {
-        method: "POST",
+        methoi: "POST",
         body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
       });
       message.textContent = result.message;
