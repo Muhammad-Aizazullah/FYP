@@ -247,3 +247,23 @@
 @media (max-width: 560px) {
   .monitor-heading-actions { justify-content: flex-start; }
 }
+
+.monitor-card {
+  resize: both;
+  overflow: auto;
+  min-width: 280px;
+  min-height: 280px;
+  max-width: 100%;
+}
+.monitor-card::-webkit-resizer {
+  border-right: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+@media (max-width: 900px) {
+  .monitor-card {
+    resize: vertical;
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+}

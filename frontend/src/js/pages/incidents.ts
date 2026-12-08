@@ -35,14 +35,15 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">SECURITY EVENTS</span><h1>Active incidents</h1><p class="page-description">Current issues detected by EyeSecure monitoring services.</p></div>
+        <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review open issues reported by EyeSecure and the cameras they affect.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
       <section class="panel incident-list-panel">
         <div class="incident-toolbar">
-          <div><span class="eyebrow">OPEN EVENTS</span><h2>Incident register</h2></div>
-          <span class="panel-meta">${data.items.length} active</span>
+          <div><span class="eyebrow">NEEDS ATTENTION</span><h2>Open incidents</h2></div>
+          <span class="panel-meta">${data.items.length} open</span>
         </div>
+        <div class="incident-search"><input id="incident-search" type="search" placeholder="Search by camera or event" aria-label="Search incidents" /></div>
         <form class="incident-filters" id="incident-filters">
           <label>Camera
             <select name="camera_id">
@@ -54,11 +55,11 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
           <button class="button button-secondary" data-clear-filter type="button">Clear</button>
         </form>
         ${data.items.length ? data.items.map((item) => `
-          <article class="incident-row">
+          <article class="incident-row" data-incident-search="${escapeHtml(`${item.camera_name ?? ""} ${item.type} ${formatDetails(item.details ?? {})}`.toLowerCase())}">
             <span class="incident-severity">!</span>
             <div class="incident-copy">
               <strong>${escapeHtml(item.camera_name ?? "Camera unavailable")}</strong>
-              <span>${escapeHtml(formatType(item.type))} · ${formatDateTime(item.started_at)}</span>
+              <span>${escapeHtml(formatType(item.type))} · Reported ${formatDateTime(item.started_at)}</span>
               ${item.details ? `<small>${escapeHtml(formatDetails(item.details))}</small>` : ""}
             </div>
             <span class="incident-status">Active</span>
@@ -66,6 +67,13 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
         `).join("") : '<div class="empty-state">No active incidents for the selected camera.</div>'}
       </section>
     `;
+
+    target.querySelector<HTMLInputElement>("#incident-search")?.addEventListener("input", (event) => {
+      const term = (event.currentTarget as HTMLInputElement).value.trim().toLowerCase();
+      target.querySelectorAll<HTMLElement>("[data-incident-search]").forEach((row) => {
+        row.hidden = !row.dataset.incidentSearch?.includes(term);
+      });
+    });
 
     target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
       void renderIncidents(target);

@@ -17,7 +17,7 @@ export function renderLogin(
           <span class="brand-name">EyeSecure</span>
         </a>
         <div class="auth-heading">
-          <span class="eyebrow">SECURE ACCESS</span>
+          <span class="eyebrow">EYESECURE WORKSPACE</span>
           <h1>Welcome back</h1>
           <p>Sign in to access your surveillance workspace.</p>
         </div>
@@ -30,7 +30,7 @@ export function renderLogin(
           <button class="button button-primary auth-submit" type="submit">Sign in <span>→</span></button>
         </form>
         <div class="auth-links"><a href="/forgot-password">Forgot password?</a></div>
-        <div class="auth-security"><span class="status-indicator"></span>Protected by secure session authentication</div>
+        
       </section>
       <div class="auth-aside">
         <div class="auth-aside-content">
@@ -78,7 +78,7 @@ export function renderForgotPassword(root: HTMLElement): void {
         <div class="auth-heading">
           <span class="eyebrow">ACCOUNT RECOVERY</span>
           <h1>Reset your password</h1>
-          <p>Enter your account email. If an eligible account exists, we will send a secure reset link.</p>
+          <p>Enter your account email and we will send a password reset link if the account is eligible.</p>
         </div>
         <form id="forgot-form" class="auth-form">
           <label for="email">Email address</label>

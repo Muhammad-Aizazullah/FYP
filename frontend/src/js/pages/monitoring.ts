@@ -42,12 +42,15 @@ declare global {
 
 const managerRoles = new Set(["main_admin", "admin"]);
 const players = new Map<string, HlsPlayer>();
+const tileObservers = new Map<string, ResizeObserver>();
 
 export function disconnectAllPlayers(): void {
   for (const player of players.values()) {
     player.destroy();
   }
   players.clear();
+  for (const observer of tileObservers.values()) observer.disconnect();
+  tileObservers.clear();
 }
 
 export async function renderMonitoring(
@@ -72,6 +75,7 @@ export async function renderMonitoring(
     const canStop = managerRoles.has(user.role);
     const pinnedCameraIds = loadPinnedCameras(user.id);
     const cameraSizes = loadCameraSizes(user.id);
+    const cameraDimensions = loadCameraDimensions(user.id);
 
     target.innerHTML = `
       <div class="page-heading">
@@ -122,6 +126,20 @@ export async function renderMonitoring(
       </section>
     `;
 
+    target.querySelectorAll<HTMLElement>("[data-monitor-card]").forEach((card) => {
+      const cameraId = card.dataset.monitorCard;
+      if (!cameraId) return;
+      const saved = cameraDimensions[cameraId];
+      if (saved) { card.style.width = `${saved.width}px`; card.style.height = `${saved.height}px`; }
+      const observer = new ResizeObserver((entries) => {
+        const size = entries[0]?.contentRect;
+        if (!size || size.width < 280 || size.height < 220) return;
+        cameraDimensions[cameraId] = { width: Math.round(size.width), height: Math.round(size.height) };
+        saveCameraDimensions(user.id, cameraDimensions);
+      });
+      observer.observe(card);
+      tileObservers.set(cameraId, observer);
+    });
     target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
       void renderMonitoring(target, user);
     });
@@ -281,6 +299,32 @@ function saveCameraSizes(userId: string, sizes: Record<string, CameraWindowSize>
   }
 }
 
+interface CameraDimensions {
+  width: number;
+  height: number;
+}
+
+function loadCameraDimensions(userId: string): Record<string, CameraDimensions> {
+  try {
+    const value = localStorage.getItem(`eyesecure:camera-dimensions:${userId}`);
+    const parsed: unknown = value ? JSON.parse(value) : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, CameraDimensions] => {
+      const item = entry[1] as Partial<CameraDimensions>;
+      return typeof item?.width === "number" && typeof item?.height === "number" && item.width >= 280 && item.height >= 220;
+    }));
+  } catch {
+    return {};
+  }
+}
+
+function saveCameraDimensions(userId: string, dimensions: Record<string, CameraDimensions>): void {
+  try {
+    localStorage.setItem(`eyesecure:camera-dimensions:${userId}`, JSON.stringify(dimensions));
+  } catch {
+    return;
+  }
+}
 async function waitForPlaylist(cameraId: string): Promise<boolean> {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const status = await apiRequest<LiveStatus>(
