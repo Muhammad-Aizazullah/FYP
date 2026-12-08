@@ -1,0 +1,368 @@
+import { apiRequest } from "../core/api";
+import type { AuthUser } from "../core/auth";
+
+interface CameraItem {
+  id: string;
+  name: string;
+  location: string | null;
+  description: string | null;
+  is_active: boolean;
+}
+
+interface CameraHealth {
+  camera_id: string;
+  status: string;
+}
+
+interface LiveStatus {
+  camera_id: string;
+  is_live: boolean;
+  playlist_ready: boolean;
+  started_at: string | null;
+}
+
+interface HlsPlayer {
+  loadSource(source: string): void;
+  attachMedia(media: HTMLMediaElement): void;
+  destroy(): void;
+  on(event: string, listener: (...args: unknown[]) => void): void;
+}
+
+interface HlsConstructor {
+  new (): HlsPlayer;
+  isSupported(): boolean;
+  Events: { ERROR: string };
+}
+
+declare global {
+  interface Window {
+    Hls?: HlsConstructor;
+  }
+}
+
+const managerRoles = new Set(["main_admin", "admin"]);
+const players = new Map<string, HlsPlayer>();
+
+export function disconnectAllPlayers(): void {
+  for (const player of players.values()) {
+    player.destroy();
+  }
+  players.clear();
+}
+
+export async function renderMonitoring(
+  target: HTMLElement,
+  user: AuthUser
+): Promise<void> {
+  disconnectAllPlayers();
+  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Connecting to camera network</span></div>';
+
+  try {
+    const [cameras, healthResponse] = await Promise.all([
+      apiRequest<CameraItem[]>("/api/cameras"),
+      apiRequest<{ items: CameraHealth[] }>("/api/cameras/health")
+    ]);
+    const health = new Map(healthResponse.items.map((item) => [item.camera_id, item]));
+    const statuses = await Promise.all(
+      cameras.map((camera) =>
+        apiRequest<LiveStatus>(`/api/cameras/${encodeURIComponent(camera.id)}/live/status`)
+      )
+    );
+    const liveStatuses = new Map(statuses.map((item) => [item.camera_id, item]));
+    const canStop = managerRoles.has(user.role);
+    const pinnedCameraIds = loadPinnedCameras(user.id);
+    const cameraSizes = loadCameraSizes(user.id);
+
+    target.innerHTML = `
+      <div class="page-heading">
+        <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
+        <button class="button button-secondary" data-refresh type="button">Refresh</button>
+      </div>
+      <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity. Pin important cameras and adjust each viewing window to suit your workspace.</div>
+      <section class="monitoring-grid">
+        ${cameras.length ? [...cameras].sort((a, b) => Number(pinnedCameraIds.has(b.id)) - Number(pinnedCameraIds.has(a.id))).map((camera) => {
+          const cameraHealth = health.get(camera.id)?.status ?? "unknown";
+          const live = liveStatuses.get(camera.id);
+          return `
+            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}" data-size="${cameraSizes[camera.id] ?? "medium"}">
+              <div class="monitor-card-heading">
+                <div><h2>${escapeHtml(camera.name)}</h2><span>${escapeHtml(camera.location ?? "Location not set")}</span></div>
+                <div class="monitor-heading-actions">
+                  <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
+                  <button class="monitor-pin-button ${pinnedCameraIds.has(camera.id) ? "is-pinned" : ""}" data-pin="${escapeHtml(camera.id)}" type="button" aria-pressed="${pinnedCameraIds.has(camera.id)}">${pinnedCameraIds.has(camera.id) ? "★ Pinned" : "☆ Pin"}</button>
+                </div>
+              </div>
+              <div class="monitor-size-control">
+                <label for="monitor-size-${escapeHtml(camera.id)}">Window size</label>
+                <select id="monitor-size-${escapeHtml(camera.id)}" data-size-select="${escapeHtml(camera.id)}">
+                  <option value="small" ${(cameraSizes[camera.id] ?? "medium") === "small" ? "selected" : ""}>Small</option>
+                  <option value="medium" ${(cameraSizes[camera.id] ?? "medium") === "medium" ? "selected" : ""}>Medium</option>
+                  <option value="large" ${(cameraSizes[camera.id] ?? "medium") === "large" ? "selected" : ""}>Large</option>
+                </select>
+              </div>
+              <div class="monitor-video-wrap">
+                <video class="monitor-video" controls muted playsinline autoplay preload="none" hidden></video>
+                <div class="monitor-placeholder">
+                  <span class="monitor-placeholder-icon">◎</span>
+                  <strong>${live?.is_live ? "Stream is running" : "Camera not connected"}</strong>
+                  <span>${live?.is_live ? (live.playlist_ready ? "Ready to view" : "Preparing live feed") : "Connect to start a live session"}</span>
+                </div>
+              </div>
+              <div class="monitor-card-footer">
+                <span class="monitor-live-state ${live?.is_live ? "is-live" : ""}"><i></i>${live?.is_live ? "Live stream active" : "Not streaming"}</span>
+                <div class="monitor-actions">
+                  <button class="button button-primary" data-connect="${escapeHtml(camera.id)}" type="button" ${camera.is_active ? "" : "disabled"}>${live?.is_live ? "View stream" : "Start live"}</button>
+                  <button class="button button-secondary" data-disconnect="${escapeHtml(camera.id)}" type="button" hidden>Disconnect</button>
+                  ${canStop ? `<button class="text-button" data-stop="${escapeHtml(camera.id)}" type="button" ${live?.is_live ? "" : "disabled"}>Stop stream</button>` : ""}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("") : '<div class="empty-state">No cameras are assigned to your account.</div>'}
+      </section>
+    `;
+
+    target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
+      void renderMonitoring(target, user);
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-pin]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const cameraId = button.dataset.pin;
+        if (!cameraId) return;
+        const pinned = loadPinnedCameras(user.id);
+        if (pinned.has(cameraId)) pinned.delete(cameraId);
+        else pinned.add(cameraId);
+        savePinnedCameras(user.id, pinned);
+        void renderMonitoring(target, user);
+      });
+    });
+
+    target.querySelectorAll<HTMLSelectElement>("[data-size-select]").forEach((select) => {
+      select.addEventListener("change", () => {
+        const cameraId = select.dataset.sizeSelect;
+        if (!cameraId || !["small", "medium", "large"].includes(select.value)) return;
+        const sizes = loadCameraSizes(user.id);
+        sizes[cameraId] = select.value as CameraWindowSize;
+        saveCameraSizes(user.id, sizes);
+        const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+        if (card) card.dataset.size = select.value;
+      });
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-connect]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const cameraId = button.dataset.connect;
+        if (!cameraId) return;
+        button.disabled = true;
+        try {
+          const status = liveStatuses.get(cameraId);
+          if (!status?.is_live) {
+            await apiRequest(`/api/cameras/${encodeURIComponent(cameraId)}/live/start`, {
+              method: "POST"
+            });
+          }
+          const ready = await waitForPlaylist(cameraId);
+          if (!ready) {
+            throw new Error("The camera stream did not become ready. Check the camera connection and FFmpeg.");
+          }
+          const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+          const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
+          if (!card || !video) return;
+          await attachLivePlayer(cameraId, video);
+          card.querySelector<HTMLElement>(".monitor-placeholder")?.setAttribute("hidden", "");
+          video.hidden = false;
+          const disconnect = card.querySelector<HTMLButtonElement>("[data-disconnect]");
+          if (disconnect) disconnect.hidden = false;
+          button.textContent = "Connected";
+          const stopButton = card.querySelector<HTMLButtonElement>("[data-stop]");
+          if (stopButton) stopButton.disabled = false;
+          const liveState = card.querySelector<HTMLElement>(".monitor-live-state");
+          if (liveState) {
+            liveState.classList.add("is-live");
+            liveState.innerHTML = "<i></i>Live stream active";
+          }
+        } catch (error) {
+          showCardError(target, cameraId, error);
+          button.disabled = false;
+        }
+      });
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-disconnect]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const cameraId = button.dataset.disconnect;
+        if (!cameraId) return;
+        disconnectPlayer(cameraId);
+        const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+        const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
+        if (video) {
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          video.hidden = true;
+        }
+        card?.querySelector<HTMLElement>(".monitor-placeholder")?.removeAttribute("hidden");
+        button.hidden = true;
+        const connect = card?.querySelector<HTMLButtonElement>("[data-connect]");
+        if (connect) {
+          connect.disabled = false;
+          connect.textContent = "View stream";
+        }
+      });
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-stop]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const cameraId = button.dataset.stop;
+        if (!cameraId) return;
+        button.disabled = true;
+        try {
+          await apiRequest(`/api/cameras/${encodeURIComponent(cameraId)}/live/stop`, {
+            method: "POST"
+          });
+          disconnectPlayer(cameraId);
+          await renderMonitoring(target, user);
+        } catch (error) {
+          showCardError(target, cameraId, error);
+          button.disabled = false;
+        }
+      });
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Live monitoring could not be loaded.";
+    target.innerHTML = `<div class="error-panel"><strong>Unable to load live monitoring</strong><p>${escapeHtml(message)}</p><button class="button button-secondary" data-retry type="button">Try again</button></div>`;
+    target.querySelector<HTMLButtonElement>("[data-retry]")?.addEventListener("click", () => {
+      void renderMonitoring(target, user);
+    });
+  }
+}
+
+type CameraWindowSize = "small" | "medium" | "large";
+
+function loadPinnedCameras(userId: string): Set<string> {
+  try {
+    const value = localStorage.getItem(`eyesecure:pinned-cameras:${userId}`);
+    const parsed: unknown = value ? JSON.parse(value) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function savePinnedCameras(userId: string, pinned: Set<string>): void {
+  try {
+    localStorage.setItem(`eyesecure:pinned-cameras:${userId}`, JSON.stringify([...pinned]));
+  } catch {
+    return;
+  }
+}
+
+function loadCameraSizes(userId: string): Record<string, CameraWindowSize> {
+  try {
+    const value = localStorage.getItem(`eyesecure:camera-window-sizes:${userId}`);
+    const parsed: unknown = value ? JSON.parse(value) : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, CameraWindowSize] =>
+        ["small", "medium", "large"].includes(String(entry[1]))
+      )
+    );
+  } catch {
+    return {};
+  }
+}
+
+function saveCameraSizes(userId: string, sizes: Record<string, CameraWindowSize>): void {
+  try {
+    localStorage.setItem(`eyesecure:camera-window-sizes:${userId}`, JSON.stringify(sizes));
+  } catch {
+    return;
+  }
+}
+
+async function waitForPlaylist(cameraId: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    const status = await apiRequest<LiveStatus>(
+      `/api/cameras/${encodeURIComponent(cameraId)}/live/status`
+    );
+    if (!status.is_live) return false;
+    if (status.playlist_ready) return true;
+    await new Promise((resolve) => window.setTimeout(resolve, 500));
+  }
+  return false;
+}
+
+async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Promise<void> {
+  const playlistUrl = `/api/cameras/${encodeURIComponent(cameraId)}/live/playlist.m3u8`;
+
+  if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    video.src = playlistUrl;
+    await video.play().catch(() => undefined);
+    return;
+  }
+
+  const Hls = await loadHlsLibrary();
+  if (!Hls.isSupported()) {
+    throw new Error("This browser cannot play HLS video.");
+  }
+
+  const player = new Hls();
+  players.set(cameraId, player);
+  player.loadSource(playlistUrl);
+  player.attachMedia(video);
+  player.on(Hls.Events.ERROR, () => {
+    const card = document.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+    const placeholder = card?.querySelector<HTMLElement>(".monitor-placeholder");
+    if (placeholder) placeholder.textContent = "The live stream encountered an error.";
+  });
+  await video.play().catch(() => undefined);
+}
+
+function disconnectPlayer(cameraId: string): void {
+  players.get(cameraId)?.destroy();
+  players.delete(cameraId);
+}
+
+function showCardError(target: HTMLElement, cameraId: string, error: unknown): void {
+  const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+  const placeholder = card?.querySelector<HTMLElement>(".monitor-placeholder");
+  if (placeholder) {
+    const message = error instanceof Error ? error.message : "Live stream could not be started.";
+    placeholder.innerHTML = `<strong>Stream unavailable</strong><span>${escapeHtml(message)}</span>`;
+    placeholder.removeAttribute("hidden");
+  }
+}
+
+function formatStatus(value: string): string {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function escapeHtml(value: string): string {
+  const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  };
+  return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
+}
+
+async function loadHlsLibrary(): Promise<HlsConstructor> {
+  if (window.Hls) return window.Hls;
+
+  await new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("The HLS player library could not be loaded."));
+    document.head.append(script);
+  });
+
+  if (!window.Hls) {
+    throw new Error("The HLS player library did not initialize.");
+  }
+
+  return window.Hls;
+}
