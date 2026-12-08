@@ -1,126 +1,28 @@
-body {
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-h1,
-h2,
-h3,
-p {
-  margin-top: 0;
-}
-
-h1,
-h2,
-h3,
-.brand-name {
-  font-family: "Manrope", "Segoe UI", sans-serif;
-}
-
-h1 {
-  margin-bottom: 8px;
-  font-size: clamp(27px, 3vw, 34px);
-  font-weight: 700;
-  letter-spacing: -1.2px;
-}
-
-h2 {
-  margin-bottom: 0;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-}
-
-.eyebrow {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-}
-
-.page-description {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.button {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 15px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 700;
-  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-
-.button-primary {
-  color: #071916;
-  background: var(--accent);
-}
-
-.button-primary:hover {
-  background: var(--accent-hover);
-}
-
-.button-secondary {
-  color: var(--muted-strong);
-  background: var(--surface-raised);
-  border-color: var(--border);
-}
-
-.button-secondary:hover {
-  color: var(--text);
-  background: var(--surface-hover);
-}
-
-.button svg {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-input {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 13px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  outline: none;
-  color: var(--text);
-  background: #0d1723;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-input::placeholder {
-  color: #617286;
-}
-
-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
+body { font-size: 14px; line-height: 1.55; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.58; }
+h1, h2, h3, p { margin-top: 0; }
+h1, h2, h3, .brand-name { font-family: "Manrope", "Segoe UI", sans-serif; }
+h1 { margin-bottom: 8px; font-size: clamp(27px, 3vw, 34px); font-weight: 700; letter-spacing: -1.15px; }
+h2 { margin-bottom: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+.eyebrow { display: block; margin-bottom: 8px; color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: 1.35px; }
+.page-description { margin: 0; color: var(--muted); font-size: 13px; }
+.button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 9px; padding: 0 15px; border: 1px solid transparent; border-radius: 6px; font-size: 12px; font-weight: 650; transition: background 150ms ease, border-color 150ms ease, color 150ms ease; }
+.button-primary { color: #f7faf7; background: #477c6c; }
+.button-primary:hover { background: #386b5c; }
+.button-secondary { color: var(--muted-strong); background: var(--surface-raised); border-color: var(--border); }
+.button-secondary:hover { color: var(--text); background: var(--surface-hover); }
+.button svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+input, select, textarea { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; outline: none; color: var(--text); background: var(--surface-raised); transition: border-color 150ms ease, box-shadow 150ms ease; }
+textarea { padding-top: 10px; padding-bottom: 10px; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.72; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.password-field { position: relative; display: flex; width: 100%; align-items: center; }
+.password-field > input { width: 100%; padding-right: 46px; }
+.password-toggle { position: absolute; right: 5px; display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border: 0; border-radius: 5px; color: var(--muted); background: transparent; }
+.password-toggle:hover { color: var(--text); background: var(--surface-hover); }
+.password-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="light"] .button-primary { color: #ffffff; background: #3d7566; }
+:root[data-theme="light"] .button-primary:hover { background: #315f53; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
