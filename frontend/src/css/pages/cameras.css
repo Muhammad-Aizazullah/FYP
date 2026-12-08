@@ -261,7 +261,7 @@
   border-radius: 6px;
   outline: none;
   color: var(--text);
-  background: #0d1723;
+  background: var(--surface-raised);
   font: inherit;
   font-size: 11px;
 }
