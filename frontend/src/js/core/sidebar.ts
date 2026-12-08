@@ -50,7 +50,6 @@ export function renderApplicationShell(
                ${item.enabled ? "" : 'aria-disabled="true" tabindex="-1"'}>
               <span class="nav-icon">${icon(item.icon)}</span>
               <span>${item.label}</span>
-              ${item.label === "Incidents" ? '<span class="nav-live-dot"></span>' : ""}
             </a>
           `).join("")}
         </nav>
