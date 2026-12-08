@@ -10,11 +10,15 @@ export function confirmAction(options: ConfirmationOptions): Promise<boolean> {
   return new Promise((resolve) => {
     const dialog = document.createElement("dialog");
     dialog.className = "app-confirm-dialog";
+    dialog.setAttribute("aria-labelledby", "app-confirm-title");
+    dialog.setAttribute("aria-describedby", "app-confirm-description");
     const panel = document.createElement("section");
     panel.className = "app-confirm-panel";
     const heading = document.createElement("h2");
+    heading.id = "app-confirm-title";
     heading.textContent = options.title;
     const description = document.createElement("p");
+    description.id = "app-confirm-description";
     description.textContent = options.message;
     const actions = document.createElement("div");
     actions.className = "app-confirm-actions";
