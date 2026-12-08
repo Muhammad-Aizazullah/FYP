@@ -8,8 +8,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from app.api.v1.auth import router as auth_router
 from app.api.v1.audit import router as audit_router
+from app.api.v1.auth import router as auth_router
 from app.api.v1.camera_health import router as camera_health_router
 from app.api.v1.cameras import router as cameras_router
 from app.api.v1.dashboard import router as dashboard_router
@@ -67,6 +67,7 @@ app = FastAPI(
     debug=settings.app_debug,
     lifespan=lifespan,
 )
+
 
 @app.middleware("http")
 async def record_activity(request, call_next):
