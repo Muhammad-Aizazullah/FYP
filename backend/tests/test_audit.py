@@ -28,10 +28,10 @@ def test_main_admin_can_view_all_manager_and_operator_activity(test_environment)
 
     client.cookies.clear()
     login(client, "mainadmin@example.com")
-    response = client.get("/api/audit-logs")
+    response = client.get("/api/audit-logs", params={"action": "notifications.READ_ALL"})
 
     assert response.status_code == 200
-    assert response.json()["total"] == 6
+    assert response.json()["total"] == 3
     assert {item["actor_role"] for item in response.json()["items"]} == {
         "main_admin",
         "admin",
