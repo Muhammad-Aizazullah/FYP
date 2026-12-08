@@ -80,7 +80,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
             </div>
           </div>
         </header>
-        <section class="page-content" id="page-content"></section>
+        <section class="page-content" id="page-content" tabindex="-1"></section>
       </main>
     </div>
   `;
@@ -150,17 +150,26 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
   root.querySelectorAll<HTMLAnchorElement>(".profile-menu-link").forEach((link) => link.addEventListener("click", closeProfile));
   root.querySelector<HTMLButtonElement>(".profile-menu-logout")?.addEventListener("click", onLogout);
   menuToggle?.addEventListener("click", () => sidebar?.classList.contains("is-open") ? closeDrawer() : openDrawer());
-  overlay?.addEventListener("click", () => closeDrawer());
-  root.querySelectorAll<HTMLAnchorElement>(".nav-item[data-page]").forEach((link) => link.addEventListener("click", () => closeDrawer()));
+  overlay?.addEventListener("click", () => closeDrawer(true));
+  root.querySelectorAll<HTMLAnchorElement>(".nav-item[data-page]").forEach((link) => link.addEventListener("click", () => { closeDrawer(); root.querySelector<HTMLElement>("#page-content")?.focus(); }));
   document.addEventListener("click", (event) => {
     const target = event.target;
     if (!(target instanceof Node) || !profileMenu || !profileButton) return;
     if (!profileMenu.contains(target) && !profileButton.contains(target)) closeProfile();
   });
   root.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    if (sidebar?.classList.contains("is-open")) closeDrawer(true);
-    if (profileMenu && !profileMenu.hidden) { closeProfile(); profileButton?.focus(); }
+    if (event.key === "Escape") {
+      if (sidebar?.classList.contains("is-open")) closeDrawer(true);
+      if (profileMenu && !profileMenu.hidden) { closeProfile(); profileButton?.focus(); }
+      return;
+    }
+    if (event.key !== "Tab" || !sidebar?.classList.contains("is-open")) return;
+    const focusable = Array.from(sidebar.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   });
   return root.querySelector<HTMLElement>("#page-content") as HTMLElement;
 }
