@@ -364,3 +364,5 @@
     gap: 10px;
   }
 }
+
+.camera-operation-message{margin:0;padding:9px 12px;border-top:1px solid var(--border-soft);color:var(--red);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
