@@ -26,3 +26,40 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 :root[data-theme="light"] .button-primary { color: #ffffff; background: #3d7566; }
 :root[data-theme="light"] .button-primary:hover { background: #315f53; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
+
+
+:root[data-theme="light"] .nav-item {
+  color: var(--muted);
+}
+:root[data-theme="light"] .nav-item.is-active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .storage-track {
+  background: #e3e9e3;
+}
+:root[data-theme="light"] .camera-form-grid input,
+:root[data-theme="light"] .camera-form-grid select,
+:root[data-theme="light"] .recording-filter select,
+:root[data-theme="light"] .camera-dialog-form input:not([type="checkbox"]),
+:root[data-theme="light"] .camera-dialog-form select,
+:root[data-theme="light"] .camera-dialog-form textarea,
+:root[data-theme="light"] .monitor-size-control select,
+:root[data-theme="light"] .incident-filters select {
+  color: var(--text);
+  background: var(--surface-raised);
+  border-color: var(--border);
+}
+:root[data-theme="light"] .monitor-card,
+:root[data-theme="light"] .camera-card,
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .metric-card {
+  background: var(--surface);
+  border-color: var(--border-soft);
+}
+:root[data-theme="light"] .monitor-size-control,
+:root[data-theme="light"] .camera-card-bottom,
+:root[data-theme="light"] .camera-management-actions {
+  border-color: var(--border-soft);
+}
