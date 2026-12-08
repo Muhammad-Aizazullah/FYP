@@ -41,8 +41,8 @@ export async function renderActivityLogs(target: HTMLElement): Promise<void> {
     });
     if (filters.q) params.set("q", filters.q);
     if (filters.action) params.set("action", filters.action);
-    if (filters.date_from) params.set("date_from", `${filters.date_from}T00:00:00`);
-    if (filters.date_to) params.set("date_to", `${filters.date_to}T23:59:59`);
+    if (filters.date_from) params.set("date_from", new Date(`${filters.date_from}T00:00:00`).toISOString());
+    if (filters.date_to) params.set("date_to", new Date(`${filters.date_to}T23:59:59.999`).toISOString());
 
     try {
       const data = await apiRequest<AuditLogsResponse>(`/api/audit-logs?${params.toString()}`);
