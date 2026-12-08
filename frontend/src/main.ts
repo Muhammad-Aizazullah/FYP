@@ -13,6 +13,7 @@ import "./css/pages/storage.css";
 import "./css/pages/monitoring.css";
 import "./css/pages/notifications.css";
 import "./css/pages/incidents.css";
+import "./css/pages/activity-logs.css";
 
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { installPasswordToggles } from "./js/components/password-toggle";
