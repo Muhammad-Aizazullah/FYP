@@ -1,64 +1,52 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
-
 :root {
   font-family: "DM Sans", "Segoe UI", sans-serif;
-  color: #e8eef5;
-  background: #0b111a;
+  color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #0b111a;
-  --surface: #111b28;
-  --surface-raised: #152233;
-  --surface-hover: #1b2a3d;
-  --border: #263649;
-  --border-soft: #1e2c3d;
-  --text: #e8eef5;
-  --muted: #91a1b4;
-  --muted-strong: #b5c1ce;
-  --accent: #45b6a5;
-  --accent-hover: #58c8b7;
-  --accent-soft: rgba(69, 182, 165, 0.12);
-  --blue: #6f9fd2;
-  --amber: #d8a45b;
-  --red: #dc7777;
-  --green: #5dbb91;
-  --radius: 10px;
-  --shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  --bg: #101719;
+  --surface: #182322;
+  --surface-raised: #202e2c;
+  --surface-hover: #293936;
+  --border: #354542;
+  --border-soft: #2a3936;
+  --text: #e9efeb;
+  --muted: #9aa9a2;
+  --muted-strong: #c3cec7;
+  --accent: #83aa9b;
+  --accent-hover: #9abdaf;
+  --accent-soft: rgba(131, 170, 155, 0.14);
+  --blue: #8ca9bd;
+  --amber: #d7ad72;
+  --red: #d9827b;
+  --green: #82b59b;
+  --radius: 8px;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.2);
 }
-
-* {
-  box-sizing: border-box;
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f1f3ef;
+  --surface: #ffffff;
+  --surface-raised: #f7f8f5;
+  --surface-hover: #edf1ec;
+  --border: #d6ded7;
+  --border-soft: #e3e8e2;
+  --text: #25312d;
+  --muted: #6f7d75;
+  --muted-strong: #48564f;
+  --accent: #3d7566;
+  --accent-hover: #315f53;
+  --accent-soft: rgba(61, 117, 102, 0.11);
+  --blue: #587f9d;
+  --amber: #9a6b32;
+  --red: #a84f49;
+  --green: #39795b;
+  --shadow: 0 16px 42px rgba(30, 45, 37, 0.08);
 }
-
-html {
-  min-width: 320px;
-  min-height: 100%;
-  background: var(--bg);
-}
-
-body {
-  min-width: 320px;
-  min-height: 100vh;
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-}
-
-button,
-input {
-  font: inherit;
-}
-
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-
-a {
-  color: inherit;
-}
-
-::selection {
-  color: #071512;
-  background: var(--accent);
-}
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; background: var(--bg); }
+body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); color: var(--text); }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+::selection { color: var(--text); background: var(--accent-soft); }
