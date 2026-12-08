@@ -1,3 +1,4 @@
+import logging
 import re
 import shutil
 import tempfile
@@ -11,6 +12,8 @@ from subprocess import DEVNULL, PIPE, Popen
 
 from app.models.camera import Camera
 from app.services.stream_service import build_live_stream_command
+
+logger = logging.getLogger(__name__)
 
 
 class LiveStreamManager:
@@ -71,9 +74,17 @@ class LiveStreamManager:
                     command,
                     stdin=PIPE,
                     stdout=DEVNULL,
-                    stderr=DEVNULL,
+                    stderr=PIPE,
                     shell=False,
                 )
+                stderr_stream = getattr(process, "stderr", None)
+                if stderr_stream is not None:
+                    threading.Thread(
+                        target=self._log_process_stderr,
+                        args=(camera.id, stderr_stream),
+                        daemon=True,
+                        name=f"eyesecure-live-stderr-{camera.id}",
+                    ).start()
             except Exception:
                 shutil.rmtree(output_directory, ignore_errors=True)
                 raise
@@ -91,6 +102,28 @@ class LiveStreamManager:
                 "status": "starting",
                 "started_at": started_at.isoformat(),
             }
+
+
+    @staticmethod
+    def _log_process_stderr(camera_id: uuid.UUID, stream) -> None:
+        for raw_line in stream:
+            line = (
+                raw_line.decode("utf-8", errors="replace")
+                if isinstance(raw_line, bytes)
+                else str(raw_line)
+            )
+            line = re.sub(
+                r"(?i)\\b(https?|rtsps?)://([^/@\\s]+)@",
+                r"\\1://[credentials-redacted]@",
+                line,
+            )
+            line = re.sub(
+                r"(?i)([?&](?:password|token|key)=)[^&\\s]+",
+                r"\\1[redacted]",
+                line,
+            )
+            if line.strip():
+                logger.warning("FFmpeg live stream %s: %s", camera_id, line.strip())
 
     def stop(self, camera_id: uuid.UUID, timeout_seconds: int = 5) -> bool:
         with self._lock:
