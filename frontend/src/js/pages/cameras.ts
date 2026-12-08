@@ -119,7 +119,6 @@ export async function renderCameras(target: HTMLElement, user: AuthUser): Promis
           await renderCameras(target, user);
         } catch (error) {
           button.disabled = false;
-          button.disabled = false;
           showCameraOperationError(target, cameraId, error);
         }
       });
