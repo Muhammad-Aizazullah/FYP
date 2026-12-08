@@ -41,7 +41,6 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
         <div class="profile-detail-row"><span>Full name</span><strong>${escapeHtml(user.full_name)}</strong></div>
         <div class="profile-detail-row"><span>Email address</span><strong>${escapeHtml(user.email)}</strong></div>
         <div class="profile-detail-row"><span>Assigned role</span><strong>${escapeHtml(formatRole(user.role))}</strong></div>
-        <div class="profile-detail-row profile-id-row"><span>Account ID</span><div><code>${escapeHtml(user.id)}</code><button class="text-button" id="copy-account-id" type="button">Copy</button></div></div>
       </section>
     </div>
     <section class="panel profile-security-card">
