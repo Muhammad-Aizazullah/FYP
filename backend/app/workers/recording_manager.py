@@ -1,3 +1,5 @@
+import logging
+import re
 import threading
 import time
 import uuid
@@ -12,6 +14,8 @@ from app.models.camera import Camera
 from app.models.recording import Recording
 from app.services.storage_service import can_start_recording, get_storage_path
 from app.services.stream_service import build_recording_command, validate_recording_file
+
+logger = logging.getLogger(__name__)
 
 
 class RecordingManager:
@@ -132,9 +136,17 @@ class RecordingManager:
                     command,
                     stdin=PIPE,
                     stdout=DEVNULL,
-                    stderr=DEVNULL,
+                    stderr=PIPE,
                     shell=False,
                 )
+                stderr_stream = getattr(process, "stderr", None)
+                if stderr_stream is not None:
+                    threading.Thread(
+                        target=self._log_process_stderr,
+                        args=(camera.id, stderr_stream),
+                        daemon=True,
+                        name=f"eyesecure-recording-stderr-{camera.id}",
+                    ).start()
             except Exception:
                 try:
                     output_path.unlink(missing_ok=True)
@@ -163,6 +175,28 @@ class RecordingManager:
 
             with self._session_factory() as db:
                 return db.get(Recording, recording_id)
+
+
+    @staticmethod
+    def _log_process_stderr(camera_id: uuid.UUID, stream) -> None:
+        for raw_line in stream:
+            line = (
+                raw_line.decode("utf-8", errors="replace")
+                if isinstance(raw_line, bytes)
+                else str(raw_line)
+            )
+            line = re.sub(
+                r"(?i)\\b(https?|rtsps?)://([^/@\\s]+)@",
+                r"\\1://[credentials-redacted]@",
+                line,
+            )
+            line = re.sub(
+                r"(?i)([?&](?:password|token|key)=)[^&\\s]+",
+                r"\\1[redacted]",
+                line,
+            )
+            if line.strip():
+                logger.warning("FFmpeg recording %s: %s", camera_id, line.strip())
 
     def stop(self, camera_id: uuid.UUID, timeout_seconds: int = 15) -> bool:
         with self._lock:
