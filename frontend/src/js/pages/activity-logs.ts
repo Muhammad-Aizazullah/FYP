@@ -70,7 +70,7 @@ export async function renderActivityLogs(target: HTMLElement): Promise<void> {
                   ${data.items.map((item) => `
                     <tr>
                       <td><time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time></td>
-                      <td><strong>${escapeHtml(item.actor_name)}</strong><small>${escapeHtml(item.actor_email)}</small><span class="audit-role">${escapeHtml(formatRole(item.actor_role))}</span></td>
+                      <td><strong>${escapeHtml(item.actor_name)}</strong><small>${escapeHtml(item.actor_email)}</small><span class="audit-role">${escapeHtml(formatRole(item.actor_role))}</span>${item.ip_address ? `<small>IP ${escapeHtml(item.ip_address)}</small>` : ""}</td>
                       <td><strong>${escapeHtml(item.action)}</strong><small>${escapeHtml(item.method)} · ${escapeHtml(item.path)}</small></td>
                       <td>${escapeHtml(item.resource_type)}${item.resource_id ? `<small>${escapeHtml(item.resource_id)}</small>` : ""}</td>
                       <td><span class="audit-result">${item.status_code}</span></td>
