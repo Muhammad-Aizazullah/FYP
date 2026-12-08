@@ -31,7 +31,7 @@ def test_main_admin_can_view_all_manager_and_operator_activity(test_environment)
     response = client.get("/api/audit-logs")
 
     assert response.status_code == 200
-    assert response.json()["total"] == 3
+    assert response.json()["total"] == 6
     assert {item["actor_role"] for item in response.json()["items"]} == {
         "main_admin",
         "admin",
@@ -50,7 +50,7 @@ def test_admin_can_only_view_operator_activity(test_environment):
     response = client.get("/api/audit-logs")
 
     assert response.status_code == 200
-    assert response.json()["total"] == 1
+    assert response.json()["total"] == 2
     assert all(
         item["actor_role"] == "security_operator"
         for item in response.json()["items"]
@@ -78,3 +78,13 @@ def test_audit_search_and_pagination(test_environment):
     assert response.json()["total"] == 1
     assert response.json()["limit"] == 1
     assert response.json()["items"][0]["action"] == "notifications.READ_ALL"
+
+
+def test_successful_login_is_recorded(test_environment):
+    client = test_environment["client"]
+    login(client, "mainadmin@example.com")
+
+    response = client.get("/api/audit-logs")
+
+    assert response.status_code == 200
+    assert any(item["action"] == "auth.LOGIN" for item in response.json()["items"])
