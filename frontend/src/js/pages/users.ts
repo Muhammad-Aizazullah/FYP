@@ -94,7 +94,9 @@ export async function renderUsers(target: HTMLElement, currentUser: AuthUser): P
             role: formData.get("role")
           })
         });
-        result.textContent = invitation.message;
+        result.textContent = invitation.invitation_url
+          ? "Invitation was created, but email delivery is disabled in this environment. No invitation email was sent."
+          : "Invitation email sent successfully.";
         result.classList.add("message-success");
         button.disabled = false;
         button.textContent = "Send another invitation";
