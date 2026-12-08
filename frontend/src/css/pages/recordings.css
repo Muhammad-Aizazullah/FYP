@@ -38,7 +38,7 @@
 .recording-table th {
   padding: 11px 10px;
   border-bottom: 1px solid var(--border);
-  color: #718398;
+  color: var(--muted);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.6px;
@@ -88,17 +88,17 @@
 
 .status-completed {
   color: var(--green);
-  background: rgba(93, 187, 145, 0.1);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
 }
 
 .status-recording {
   color: var(--blue);
-  background: rgba(111, 159, 210, 0.1);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 
 .status-failed {
   color: var(--red);
-  background: rgba(220, 119, 119, 0.1);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
 }
 
 .recording-actions {
@@ -112,7 +112,7 @@
 }
 
 .table-muted {
-  color: #65788c;
+  color: var(--muted);
   font-size: 9px;
 }
 
@@ -121,7 +121,7 @@
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #0b111a;
+  background: var(--surface-inset);
 }
 
 .recording-preview[hidden] {
@@ -195,7 +195,7 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--text);
-  background: #0d1723;
+  background: var(--surface-raised);
   font: inherit;
   font-size: 10px;
 }
