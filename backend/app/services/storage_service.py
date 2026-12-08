@@ -14,7 +14,8 @@ def get_storage_path() -> Path:
 
 
 def get_storage_status(db=None) -> dict:
-    policy = get_storage_policy(db)
+    settings = get_settings()
+    policy = get_storage_policy(db, settings)
     root = get_storage_path()
     root.mkdir(parents=True, exist_ok=True)
 
