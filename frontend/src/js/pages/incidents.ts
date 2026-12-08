@@ -35,7 +35,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review open issues reported by EyeSecure and the cameras they affect.</p></div>
+        <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review events reported by EyeSecure and the cameras they affect.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
       <section class="panel incident-list-panel">
@@ -64,7 +64,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
             </div>
             <span class="incident-status">Active</span>
           </article>
-        `).join("") : '<div class="empty-state">No active incidents for the selected camera.</div>'}
+        `).join("") : '<div class="empty-state">No incidents have been reported for the selected camera.</div>'}
       </section>
     `;
 
