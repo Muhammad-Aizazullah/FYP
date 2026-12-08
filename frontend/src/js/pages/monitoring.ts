@@ -70,22 +70,35 @@ export async function renderMonitoring(
     );
     const liveStatuses = new Map(statuses.map((item) => [item.camera_id, item]));
     const canStop = managerRoles.has(user.role);
+    const pinnedCameraIds = loadPinnedCameras(user.id);
+    const cameraSizes = loadCameraSizes(user.id);
 
     target.innerHTML = `
       <div class="page-heading">
         <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
-      <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity.</div>
+      <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity. Pin important cameras and adjust each viewing window to suit your workspace.</div>
       <section class="monitoring-grid">
-        ${cameras.length ? cameras.map((camera) => {
+        ${cameras.length ? [...cameras].sort((a, b) => Number(pinnedCameraIds.has(b.id)) - Number(pinnedCameraIds.has(a.id))).map((camera) => {
           const cameraHealth = health.get(camera.id)?.status ?? "unknown";
           const live = liveStatuses.get(camera.id);
           return `
-            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}">
+            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}" data-size="${cameraSizes[camera.id] ?? "medium"}">
               <div class="monitor-card-heading">
                 <div><h2>${escapeHtml(camera.name)}</h2><span>${escapeHtml(camera.location ?? "Location not set")}</span></div>
-                <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
+                <div class="monitor-heading-actions">
+                  <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
+                  <button class="monitor-pin-button ${pinnedCameraIds.has(camera.id) ? "is-pinned" : ""}" data-pin="${escapeHtml(camera.id)}" type="button" aria-pressed="${pinnedCameraIds.has(camera.id)}">${pinnedCameraIds.has(camera.id) ? "★ Pinned" : "☆ Pin"}</button>
+                </div>
+              </div>
+              <div class="monitor-size-control">
+                <label for="monitor-size-${escapeHtml(camera.id)}">Window size</label>
+                <select id="monitor-size-${escapeHtml(camera.id)}" data-size-select="${escapeHtml(camera.id)}">
+                  <option value="small" ${(cameraSizes[camera.id] ?? "medium") === "small" ? "selected" : ""}>Small</option>
+                  <option value="medium" ${(cameraSizes[camera.id] ?? "medium") === "medium" ? "selected" : ""}>Medium</option>
+                  <option value="large" ${(cameraSizes[camera.id] ?? "medium") === "large" ? "selected" : ""}>Large</option>
+                </select>
               </div>
               <div class="monitor-video-wrap">
                 <video class="monitor-video" controls muted playsinline autoplay preload="none" hidden></video>
@@ -111,6 +124,30 @@ export async function renderMonitoring(
 
     target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
       void renderMonitoring(target, user);
+    });
+
+    target.querySelectorAll<HTMLButtonElement>("[data-pin]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const cameraId = button.dataset.pin;
+        if (!cameraId) return;
+        const pinned = loadPinnedCameras(user.id);
+        if (pinned.has(cameraId)) pinned.delete(cameraId);
+        else pinned.add(cameraId);
+        savePinnedCameras(user.id, pinned);
+        void renderMonitoring(target, user);
+      });
+    });
+
+    target.querySelectorAll<HTMLSelectElement>("[data-size-select]").forEach((select) => {
+      select.addEventListener("change", () => {
+        const cameraId = select.dataset.sizeSelect;
+        if (!cameraId || !["small", "medium", "large"].includes(select.value)) return;
+        const sizes = loadCameraSizes(user.id);
+        sizes[cameraId] = select.value as CameraWindowSize;
+        saveCameraSizes(user.id, sizes);
+        const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
+        if (card) card.dataset.size = select.value;
+      });
     });
 
     target.querySelectorAll<HTMLButtonElement>("[data-connect]").forEach((button) => {
@@ -198,6 +235,49 @@ export async function renderMonitoring(
     target.querySelector<HTMLButtonElement>("[data-retry]")?.addEventListener("click", () => {
       void renderMonitoring(target, user);
     });
+  }
+}
+
+type CameraWindowSize = "small" | "medium" | "large";
+
+function loadPinnedCameras(userId: string): Set<string> {
+  try {
+    const value = localStorage.getItem(`eyesecure:pinned-cameras:${userId}`);
+    const parsed: unknown = value ? JSON.parse(value) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function savePinnedCameras(userId: string, pinned: Set<string>): void {
+  try {
+    localStorage.setItem(`eyesecure:pinned-cameras:${userId}`, JSON.stringify([...pinned]));
+  } catch {
+    return;
+  }
+}
+
+function loadCameraSizes(userId: string): Record<string, CameraWindowSize> {
+  try {
+    const value = localStorage.getItem(`eyesecure:camera-window-sizes:${userId}`);
+    const parsed: unknown = value ? JSON.parse(value) : {};
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, CameraWindowSize] =>
+        ["small", "medium", "large"].includes(String(entry[1]))
+      )
+    );
+  } catch {
+    return {};
+  }
+}
+
+function saveCameraSizes(userId: string, sizes: Record<string, CameraWindowSize>): void {
+  try {
+    localStorage.setItem(`eyesecure:camera-window-sizes:${userId}`, JSON.stringify(sizes));
+  } catch {
+    return;
   }
 }
 
