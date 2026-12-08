@@ -1,6 +1,3 @@
-from app.models.audit import AuditLog
-
-
 def login(client, email):
     csrf_response = client.get("/api/auth/csrf")
     token = csrf_response.json()["csrf_token"]
