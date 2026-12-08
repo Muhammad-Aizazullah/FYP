@@ -29,7 +29,13 @@ interface HlsPlayer {
 }
 
 interface HlsConstructor {
-  new (): HlsPlayer;
+  new (config?: {
+    lowLatencyMode?: boolean;
+    liveSyncDurationCount?: number;
+    liveMaxLatencyDurationCount?: number;
+    maxLiveSyncPlaybackRate?: number;
+    backBufferLength?: number;
+  }): HlsPlayer;
   isSupported(): boolean;
   Events: { ERROR: string };
 }
@@ -427,7 +433,13 @@ async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Prom
     throw new Error("This browser cannot play HLS video.");
   }
 
-  const player = new Hls();
+  const player = new Hls({
+    lowLatencyMode: true,
+    liveSyncDurationCount: 1,
+    liveMaxLatencyDurationCount: 3,
+    maxLiveSyncPlaybackRate: 1.5,
+    backBufferLength: 15
+  });
   players.set(cameraId, player);
   player.loadSource(playlistUrl);
   player.attachMedia(video);
