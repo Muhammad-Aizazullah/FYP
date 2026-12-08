@@ -74,7 +74,6 @@ export async function renderMonitoring(
     const liveStatuses = new Map(statuses.map((item) => [item.camera_id, item]));
     const canStop = managerRoles.has(user.role);
     const pinnedCameraIds = loadPinnedCameras(user.id);
-    const cameraSizes = loadCameraSizes(user.id);
     const cameraDimensions = loadCameraDimensions(user.id);
 
     target.innerHTML = `
@@ -88,21 +87,13 @@ export async function renderMonitoring(
           const cameraHealth = health.get(camera.id)?.status ?? "unknown";
           const live = liveStatuses.get(camera.id);
           return `
-            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}" data-size="${cameraSizes[camera.id] ?? "medium"}">
+            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}">
               <div class="monitor-card-heading">
                 <div><h2>${escapeHtml(camera.name)}</h2><span>${escapeHtml(camera.location ?? "Location not set")}</span></div>
                 <div class="monitor-heading-actions">
                   <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
                   <button class="monitor-pin-button ${pinnedCameraIds.has(camera.id) ? "is-pinned" : ""}" data-pin="${escapeHtml(camera.id)}" type="button" aria-pressed="${pinnedCameraIds.has(camera.id)}">${pinnedCameraIds.has(camera.id) ? "★ Pinned" : "☆ Pin"}</button>
                 </div>
-              </div>
-              <div class="monitor-size-control">
-                <label for="monitor-size-${escapeHtml(camera.id)}">Window size</label>
-                <select id="monitor-size-${escapeHtml(camera.id)}" data-size-select="${escapeHtml(camera.id)}">
-                  <option value="small" ${(cameraSizes[camera.id] ?? "medium") === "small" ? "selected" : ""}>Small</option>
-                  <option value="medium" ${(cameraSizes[camera.id] ?? "medium") === "medium" ? "selected" : ""}>Medium</option>
-                  <option value="large" ${(cameraSizes[camera.id] ?? "medium") === "large" ? "selected" : ""}>Large</option>
-                </select>
               </div>
               <div class="monitor-video-wrap">
                 <video class="monitor-video" controls muted playsinline autoplay preload="none" hidden></video>
@@ -153,18 +144,6 @@ export async function renderMonitoring(
         else pinned.add(cameraId);
         savePinnedCameras(user.id, pinned);
         void renderMonitoring(target, user);
-      });
-    });
-
-    target.querySelectorAll<HTMLSelectElement>("[data-size-select]").forEach((select) => {
-      select.addEventListener("change", () => {
-        const cameraId = select.dataset.sizeSelect;
-        if (!cameraId || !["small", "medium", "large"].includes(select.value)) return;
-        const sizes = loadCameraSizes(user.id);
-        sizes[cameraId] = select.value as CameraWindowSize;
-        saveCameraSizes(user.id, sizes);
-        const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
-        if (card) card.dataset.size = select.value;
       });
     });
 
@@ -256,8 +235,6 @@ export async function renderMonitoring(
   }
 }
 
-type CameraWindowSize = "small" | "medium" | "large";
-
 function loadPinnedCameras(userId: string): Set<string> {
   try {
     const value = localStorage.getItem(`eyesecure:pinned-cameras:${userId}`);
@@ -271,29 +248,6 @@ function loadPinnedCameras(userId: string): Set<string> {
 function savePinnedCameras(userId: string, pinned: Set<string>): void {
   try {
     localStorage.setItem(`eyesecure:pinned-cameras:${userId}`, JSON.stringify([...pinned]));
-  } catch {
-    return;
-  }
-}
-
-function loadCameraSizes(userId: string): Record<string, CameraWindowSize> {
-  try {
-    const value = localStorage.getItem(`eyesecure:camera-window-sizes:${userId}`);
-    const parsed: unknown = value ? JSON.parse(value) : {};
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter((entry): entry is [string, CameraWindowSize] =>
-        ["small", "medium", "large"].includes(String(entry[1]))
-      )
-    );
-  } catch {
-    return {};
-  }
-}
-
-function saveCameraSizes(userId: string, sizes: Record<string, CameraWindowSize>): void {
-  try {
-    localStorage.setItem(`eyesecure:camera-window-sizes:${userId}`, JSON.stringify(sizes));
   } catch {
     return;
   }
