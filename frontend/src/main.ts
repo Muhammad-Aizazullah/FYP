@@ -64,7 +64,7 @@ function showWorkspace(user: AuthUser): void {
     notifications: "Notifications",
     "activity-logs": "Activity logs",
     users: "User management",
-    settings: "System settings",
+    settings: "Settings",
     profile: "Profile"
   };
 
