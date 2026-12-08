@@ -55,7 +55,7 @@
   padding: 16px 18px;
   border: 1px solid var(--border-soft);
   border-radius: var(--radius);
-  background: rgba(21, 34, 51, 0.55);
+  background: var(--surface-raised);
 }
 
 .settings-readonly span {
