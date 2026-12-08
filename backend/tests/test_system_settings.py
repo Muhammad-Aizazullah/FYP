@@ -81,3 +81,22 @@ def test_operator_cannot_read_system_settings(test_environment):
     response = client.get("/api/system/settings")
 
     assert response.status_code == 403
+
+
+def test_saved_storage_policy_is_used_by_storage_status(test_environment):
+    client = test_environment["client"]
+    token = login(client, "mainadmin@example.com")
+
+    update = client.put(
+        "/api/system/settings/storage-policy",
+        headers={"X-CSRF-Token": token},
+        json={"maximum_gb": 12, "reserve_gb": 2, "retention_days": 7},
+    )
+    assert update.status_code == 200
+
+    response = client.get("/api/storage/status")
+
+    assert response.status_code == 200
+    assert response.json()["maximum_bytes"] == 12 * 1024**3
+    assert response.json()["reserve_bytes"] == 2 * 1024**3
+    assert response.json()["retention_days"] == 7
