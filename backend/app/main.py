@@ -1,5 +1,6 @@
 import logging
 import os
+from http.cookies import SimpleCookie
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -100,6 +101,27 @@ async def record_activity(request, call_next):
 
     response = await call_next(request)
 
+    if actor is None and path == "/api/auth/login" and response.status_code < 400:
+        try:
+            cookies = SimpleCookie()
+            for cookie_header in response.headers.getlist("set-cookie"):
+                cookies.load(cookie_header)
+            session_cookie = cookies.get(settings.session_cookie_name)
+            if session_cookie is not None:
+                with session_factory() as db:
+                    active_session = get_active_session(db, session_cookie.value)
+                    if active_session is not None:
+                        user = db.get(User, active_session.user_id)
+                        if user is not None and user.is_active and user.is_verified:
+                            actor = {
+                                "id": user.id,
+                                "name": user.full_name,
+                                "email": user.email,
+                                "role": user.role,
+                            }
+        except Exception:
+            logger.exception("Could not resolve the actor for a successful login event.")
+
     if actor is None or response.status_code >= 400:
         return response
 
@@ -112,7 +134,9 @@ async def record_activity(request, call_next):
         "DELETE": "DELETE",
     }[request.method]
 
-    if request.method == "POST" and len(segments) > 2:
+    if path == "/api/auth/login":
+        operation = "LOGIN"
+    elif request.method == "POST" and len(segments) > 2:
         operation = segments[-1].replace("-", "_").upper()
 
     resource_id = next(
