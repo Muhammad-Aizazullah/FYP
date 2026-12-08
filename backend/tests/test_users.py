@@ -575,3 +575,38 @@ def test_password_change_requires_csrf(test_environment):
     )
 
     assert response.status_code == 403
+
+
+def test_development_invitation_sends_email_when_smtp_is_configured(
+    test_environment,
+    monkeypatch,
+):
+    sent = {}
+    settings = SimpleNamespace(
+        app_env="development",
+        frontend_origin="http://localhost:8000",
+        smtp_host="smtp.example.com",
+        smtp_from_email="noreply@example.com",
+    )
+
+    monkeypatch.setattr("app.api.v1.users.get_settings", lambda: settings)
+    monkeypatch.setattr(
+        "app.api.v1.users.send_invitation_email",
+        lambda **kwargs: sent.update(kwargs),
+    )
+
+    client = test_environment["client"]
+    csrf_token = login(client, "mainadmin@example.com")
+    response = create_invitation_through_api(
+        client,
+        csrf_token,
+        "security_operator",
+        "localemailed@example.com",
+    )
+
+    assert response.status_code == 201
+    assert response.json()["invitation_url"] is None
+    assert sent["recipient"] == "localemailed@example.com"
+    assert sent["invitation_url"].startswith(
+        "http://localhost:8000/accept-invitation?token="
+    )

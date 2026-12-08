@@ -5,9 +5,13 @@ const navigation = [
   { page: "monitoring", label: "Live monitoring", icon: "monitoring", enabled: true },
   { page: "cameras", label: "Cameras", icon: "camera", enabled: true },
   { page: "recordings", label: "Recordings", icon: "recordings", enabled: true },
-  { page: "storage", label: "Storage", icon: "storage", enabled: true },
+  { page: "video-search", label: "Video search", icon: "search", enabled: true },
+  { page: "detection-events", label: "Detection events", icon: "events", enabled: true },
+  { page: "temporal-rules", label: "Temporal rules", icon: "rules", enabled: true },
   { page: "incidents", label: "Incidents", icon: "incidents", enabled: true },
+  { page: "alerts", label: "Alert settings", icon: "alerts", enabled: true },
   { page: "notifications", label: "Notifications", icon: "notifications", enabled: true },
+  { page: "storage", label: "Storage", icon: "storage", enabled: true },
   { page: "users", label: "User management", icon: "users", enabled: true },
   { page: "profile", label: "Profile", icon: "profile", enabled: true }
 ];
@@ -24,6 +28,10 @@ function icon(name: string): string {
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-7a4 4 0 0 1 0 7m5 10v-2a4 4 0 0 0-3-3.87"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     storage: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/>',
+    events: '<path d="M4 5h16M4 12h10M4 19h7"/><circle cx="18" cy="16" r="3"/>',
+    rules: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    alerts: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/>'
   };
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name] ?? ""}</g></svg>`;
@@ -42,7 +50,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
         <div class="sidebar-scroll">
           <div class="sidebar-section-label">WORKSPACE</div>
           <nav class="primary-nav" aria-label="Main navigation">
-            ${navigation.filter((item) => (item.page !== "users" && item.page !== "activity-logs") || user.role !== "security_operator").map((item) => `
+            ${navigation.filter((item) => (item.page !== "users" && item.page !== "activity-logs" && item.page !== "temporal-rules") || user.role !== "security_operator").map((item) => `
               <a class="nav-item" data-page="${item.page}" href="#${item.page}">
                 <span class="nav-icon">${icon(item.icon)}</span><span>${item.label}</span>
               </a>
