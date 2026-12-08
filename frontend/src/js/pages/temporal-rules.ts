@@ -33,7 +33,7 @@ export function renderTemporalRules(target: HTMLElement): void {
       renderDrafts();
     }));
   };
-  form?.addEventListener("submit", (event) => {
+  if (form) form.addEventListener("submit", (event) => {
     event.preventDefault();
     const values = new FormData(form);
     drafts.unshift({ id: nextId++, name: String(values.get("name") ?? "").trim(), event: String(values.get("event") ?? ""), camera: String(values.get("camera") ?? ""), start: String(values.get("start") ?? ""), end: String(values.get("end") ?? ""), action: String(values.get("action") ?? "") });
