@@ -8,6 +8,7 @@ const navigation = [
   { page: "storage", label: "Storage", icon: "storage", enabled: true },
   { page: "incidents", label: "Incidents", icon: "incidents", enabled: true },
   { page: "notifications", label: "Notifications", icon: "notifications", enabled: true },
+  { page: "activity-logs", label: "Activity logs", icon: "activity", enabled: true },
   { page: "users", label: "User management", icon: "users", enabled: true },
   { page: "profile", label: "Profile", icon: "profile", enabled: true }
 ];
@@ -20,6 +21,7 @@ function icon(name: string): string {
     recordings: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/>',
     incidents: '<path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
     notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/>',
+    activity: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-7a4 4 0 0 1 0 7m5 10v-2a4 4 0 0 0-3-3.87"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     storage: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
@@ -41,7 +43,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
         <div class="sidebar-scroll">
           <div class="sidebar-section-label">WORKSPACE</div>
           <nav class="primary-nav" aria-label="Main navigation">
-            ${navigation.filter((item) => item.page !== "users" || user.role !== "security_operator").map((item) => `
+            ${navigation.filter((item) => (item.page !== "users" && item.page !== "activity-logs") || user.role !== "security_operator").map((item) => `
               <a class="nav-item" data-page="${item.page}" href="#${item.page}">
                 <span class="nav-icon">${icon(item.icon)}</span><span>${item.label}</span>
               </a>
