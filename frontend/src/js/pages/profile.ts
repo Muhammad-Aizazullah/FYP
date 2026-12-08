@@ -4,7 +4,7 @@ import type { AuthUser, AuthMessage } from "../core/auth";
 export function renderProfile(target: HTMLElement, user: AuthUser): void {
   target.innerHTML = `
     <div class="page-heading">
-      <div><span class="eyebrow">ACCOUNT</span><h1>Profile</h1><p class="page-description">Your EyeSecure account details and security controls.</p></div>
+      <div><span class="eyebrow">ACCOUNT</span><h1>Profile</h1><p class="page-description">Manage your account details and password.</p></div>
     </div>
     <div class="profile-grid">
       <section class="panel profile-card">
@@ -13,10 +13,10 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
           <div><h2>${escapeHtml(user.full_name)}</h2><span>${escapeHtml(formatRole(user.role))}</span></div>
         </div>
         <div class="setting-row"><span>Email address</span><strong>${escapeHtml(user.email)}</strong></div>
-        <div class="setting-row"><span>Account ID</span><strong class="profile-id">${escapeHtml(user.id)}</strong></div>
+        
       </section>
       <section class="panel profile-card">
-        <div class="panel-heading"><div><span class="eyebrow">ACCOUNT SECURITY</span><h2>Change password</h2></div></div>
+        <div class="panel-heading"><div><span class="eyebrow">PASSWORD</span><h2>Change password</h2></div></div>
         <form id="change-password-form" class="profile-form">
           <label>Current password<input type="password" name="current_password" autocomplete="current-password" required /></label>
           <label>New password<input type="password" name="new_password" autocomplete="new-password" required /></label>
