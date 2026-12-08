@@ -1,3 +1,4 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -8,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.audit import router as audit_router
 from app.api.v1.camera_health import router as camera_health_router
 from app.api.v1.cameras import router as cameras_router
 from app.api.v1.dashboard import router as dashboard_router
@@ -19,7 +21,10 @@ from app.api.v1.storage import router as storage_router
 from app.api.v1.system_settings import router as system_settings_router
 from app.api.v1.users import router as users_router
 from app.core.config import get_settings
+from app.core.sessions import get_active_session
 from app.db.session import SessionLocal
+from app.models.audit import AuditLog
+from app.models.user import User
 from app.services.recovery_service import recover_interrupted_recordings
 from app.services.storage_service import get_storage_path
 from app.workers.camera_monitor import camera_monitor
@@ -29,6 +34,7 @@ from app.workers.retention_worker import retention_worker
 from app.workers.storage_monitor import storage_monitor
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 FRONTEND_DIST = Path(__file__).resolve().parent / "static" / "dist"
 
 
@@ -62,6 +68,86 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def record_activity(request, call_next):
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        return await call_next(request)
+
+    path = request.url.path
+    if not path.startswith("/api/") or path.startswith("/api/audit-logs"):
+        return await call_next(request)
+
+    session_factory = getattr(app.state, "audit_session_factory", SessionLocal)
+    actor = None
+
+    try:
+        token = request.cookies.get(settings.session_cookie_name)
+        if token:
+            with session_factory() as db:
+                active_session = get_active_session(db, token)
+                if active_session is not None:
+                    user = db.get(User, active_session.user_id)
+                    if user is not None and user.is_active and user.is_verified:
+                        actor = {
+                            "id": user.id,
+                            "name": user.full_name,
+                            "email": user.email,
+                            "role": user.role,
+                        }
+    except Exception:
+        logger.exception("Could not resolve the actor for an activity log entry.")
+
+    response = await call_next(request)
+
+    if actor is None or response.status_code >= 400:
+        return response
+
+    segments = [part for part in path.strip("/").split("/") if part]
+    resource_type = segments[1] if len(segments) > 1 else "system"
+    operation = {
+        "POST": "CREATE",
+        "PUT": "UPDATE",
+        "PATCH": "UPDATE",
+        "DELETE": "DELETE",
+    }[request.method]
+
+    if request.method == "POST" and len(segments) > 2:
+        operation = segments[-1].replace("-", "_").upper()
+
+    resource_id = next(
+        (
+            part
+            for part in segments[2:]
+            if len(part) == 36 and part.count("-") == 4
+        ),
+        request.query_params.get("camera_id"),
+    )
+
+    try:
+        with session_factory() as db:
+            db.add(
+                AuditLog(
+                    actor_id=actor["id"],
+                    actor_name=actor["name"],
+                    actor_email=actor["email"],
+                    actor_role=actor["role"],
+                    action=f"{resource_type}.{operation}",
+                    resource_type=resource_type,
+                    resource_id=resource_id,
+                    method=request.method,
+                    path=path[:500],
+                    status_code=response.status_code,
+                    ip_address=(request.client.host[:45] if request.client else None),
+                    user_agent=request.headers.get("user-agent", "")[:500] or None,
+                )
+            )
+            db.commit()
+    except Exception:
+        logger.exception("Could not persist an activity log entry.")
+
+    return response
+
+
 if (FRONTEND_DIST / "assets").is_dir():
     app.mount(
         "/assets",
@@ -70,6 +156,7 @@ if (FRONTEND_DIST / "assets").is_dir():
     )
 
 app.include_router(auth_router)
+app.include_router(audit_router)
 app.include_router(users_router)
 app.include_router(camera_health_router)
 app.include_router(cameras_router)
