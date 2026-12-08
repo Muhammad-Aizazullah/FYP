@@ -40,6 +40,10 @@ def get_system_settings(
         "permissions": {
             "can_edit_storage_policy": current_user.role == "main_admin",
         },
+        "management": {
+            "editable_in_app": current_user.role == "main_admin",
+            "source": "database_with_environment_defaults",
+        },
         "email": {
             "delivery_configured": bool(
                 settings.smtp_host and settings.smtp_from_email
