@@ -117,6 +117,14 @@ export async function renderMonitoring(
                   ${canStop ? `<button class="text-button" data-stop="${escapeHtml(camera.id)}" type="button" ${live?.is_live ? "" : "disabled"}>Stop stream</button>` : ""}
                 </div>
               </div>
+              <span class="resize-handle resize-n" data-resize-handle="n" aria-hidden="true"></span>
+              <span class="resize-handle resize-e" data-resize-handle="e" aria-hidden="true"></span>
+              <span class="resize-handle resize-s" data-resize-handle="s" aria-hidden="true"></span>
+              <span class="resize-handle resize-w" data-resize-handle="w" aria-hidden="true"></span>
+              <span class="resize-handle resize-ne" data-resize-handle="ne" aria-hidden="true"></span>
+              <span class="resize-handle resize-se" data-resize-handle="se" aria-hidden="true"></span>
+              <span class="resize-handle resize-sw" data-resize-handle="sw" aria-hidden="true"></span>
+              <span class="resize-handle resize-nw" data-resize-handle="nw" aria-hidden="true"></span>
             </article>
           `;
         }).join("") : '<div class="empty-state">No cameras are assigned to your account.</div>'}
@@ -136,6 +144,38 @@ export async function renderMonitoring(
       });
       observer.observe(card);
       tileObservers.set(cameraId, observer);
+      card.querySelectorAll<HTMLElement>("[data-resize-handle]").forEach((handle) => {
+        handle.addEventListener("pointerdown", (event) => {
+          if (window.matchMedia("(max-width: 760px)").matches) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const direction = handle.dataset.resizeHandle ?? "";
+          const startX = event.clientX;
+          const startY = event.clientY;
+          const startWidth = card.getBoundingClientRect().width;
+          const startHeight = card.getBoundingClientRect().height;
+          handle.setPointerCapture(event.pointerId);
+          const move = (moveEvent: PointerEvent): void => {
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            const width = direction.includes("e") ? startWidth + dx : direction.includes("w") ? startWidth - dx : startWidth;
+            const height = direction.includes("s") ? startHeight + dy : direction.includes("n") ? startHeight - dy : startHeight;
+            card.style.width = `${Math.max(280, Math.min(width, 1100))}px`;
+            card.style.height = `${Math.max(240, Math.min(height, 1000))}px`;
+          };
+          const finish = (): void => {
+            handle.removeEventListener("pointermove", move);
+            handle.removeEventListener("pointerup", finish);
+            handle.removeEventListener("pointercancel", finish);
+            const rect = card.getBoundingClientRect();
+            cameraDimensions[cameraId] = { width: Math.round(rect.width), height: Math.round(rect.height) };
+            saveCameraDimensions(user.id, cameraDimensions);
+          };
+          handle.addEventListener("pointermove", move);
+          handle.addEventListener("pointerup", finish, { once: true });
+          handle.addEventListener("pointercancel", finish, { once: true });
+        });
+      });
     });
     let draggedCameraId: string | null = null;
     target.querySelectorAll<HTMLElement>("[data-monitor-card]").forEach((card) => {
