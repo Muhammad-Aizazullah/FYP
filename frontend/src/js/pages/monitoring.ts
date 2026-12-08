@@ -75,6 +75,7 @@ export async function renderMonitoring(
     const canStop = managerRoles.has(user.role);
     const pinnedCameraIds = loadPinnedCameras(user.id);
     const cameraDimensions = loadCameraDimensions(user.id);
+    const cameraOrder = loadCameraOrder(user.id);
 
     target.innerHTML = `
       <div class="page-heading">
@@ -83,11 +84,16 @@ export async function renderMonitoring(
       </div>
       <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity. Pin important cameras and adjust each viewing window to suit your workspace.</div>
       <section class="monitoring-grid">
-        ${cameras.length ? [...cameras].sort((a, b) => Number(pinnedCameraIds.has(b.id)) - Number(pinnedCameraIds.has(a.id))).map((camera) => {
+        ${cameras.length ? [...cameras].sort((a, b) => {
+          const ai = cameraOrder.indexOf(a.id);
+          const bi = cameraOrder.indexOf(b.id);
+          if (ai >= 0 || bi >= 0) return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
+          return Number(pinnedCameraIds.has(b.id)) - Number(pinnedCameraIds.has(a.id));
+        }).map((camera) => {
           const cameraHealth = health.get(camera.id)?.status ?? "unknown";
           const live = liveStatuses.get(camera.id);
           return `
-            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}">
+            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}" draggable="true">
               <div class="monitor-card-heading">
                 <div><h2>${escapeHtml(camera.name)}</h2><span>${escapeHtml(camera.location ?? "Location not set")}</span></div>
                 <div class="monitor-heading-actions">
@@ -121,15 +127,49 @@ export async function renderMonitoring(
       const cameraId = card.dataset.monitorCard;
       if (!cameraId) return;
       const saved = cameraDimensions[cameraId];
-      if (saved) { card.style.width = `${saved.width}px`; card.style.height = `${saved.height}px`; }
+      if (saved && !window.matchMedia("(max-width: 760px)").matches) { card.style.width = `${saved.width}px`; card.style.height = `${saved.height}px`; }
       const observer = new ResizeObserver((entries) => {
         const size = entries[0]?.contentRect;
-        if (!size || size.width < 280 || size.height < 220) return;
+        if (!size || size.width < 280 || size.height < 220 || window.matchMedia("(max-width: 760px)").matches) return;
         cameraDimensions[cameraId] = { width: Math.round(size.width), height: Math.round(size.height) };
         saveCameraDimensions(user.id, cameraDimensions);
       });
       observer.observe(card);
       tileObservers.set(cameraId, observer);
+    });
+    let draggedCameraId: string | null = null;
+    target.querySelectorAll<HTMLElement>("[data-monitor-card]").forEach((card) => {
+      card.addEventListener("dragstart", (event) => {
+        draggedCameraId = card.dataset.monitorCard ?? null;
+        card.classList.add("is-dragging");
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", draggedCameraId ?? "");
+        }
+      });
+      card.addEventListener("dragend", () => {
+        card.classList.remove("is-dragging");
+        target.querySelectorAll(".monitor-card").forEach((item) => item.classList.remove("is-drop-target"));
+      });
+      card.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        card.classList.add("is-drop-target");
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("is-drop-target"));
+      card.addEventListener("drop", (event) => {
+        event.preventDefault();
+        card.classList.remove("is-drop-target");
+        const destinationId = card.dataset.monitorCard;
+        if (!draggedCameraId || !destinationId || draggedCameraId === destinationId) return;
+        const ids = [...target.querySelectorAll<HTMLElement>("[data-monitor-card]")].map((item) => item.dataset.monitorCard ?? "").filter(Boolean);
+        const from = ids.indexOf(draggedCameraId);
+        const to = ids.indexOf(destinationId);
+        if (from < 0 || to < 0) return;
+        ids.splice(from, 1);
+        ids.splice(to, 0, draggedCameraId);
+        saveCameraOrder(user.id, ids);
+        void renderMonitoring(target, user);
+      });
     });
     target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
       void renderMonitoring(target, user);
@@ -248,6 +288,24 @@ function loadPinnedCameras(userId: string): Set<string> {
 function savePinnedCameras(userId: string, pinned: Set<string>): void {
   try {
     localStorage.setItem(`eyesecure:pinned-cameras:${userId}`, JSON.stringify([...pinned]));
+  } catch {
+    return;
+  }
+}
+
+function loadCameraOrder(userId: string): string[] {
+  try {
+    const value = localStorage.getItem(`eyesecure:camera-order:${userId}`);
+    const parsed: unknown = value ? JSON.parse(value) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCameraOrder(userId: string, order: string[]): void {
+  try {
+    localStorage.setItem(`eyesecure:camera-order:${userId}`, JSON.stringify(order));
   } catch {
     return;
   }
