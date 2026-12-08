@@ -191,7 +191,7 @@ class RecordingManager:
                 line,
             )
             line = re.sub(
-                r"(?i)([?&](?:password|token|key)=)[^&\s]+",
+                r"(?i)([?&](?:password|passwd|pass|pwd|token|key|auth|secret)=)[^&\s]+",
                 r"\1[redacted]",
                 line,
             )
