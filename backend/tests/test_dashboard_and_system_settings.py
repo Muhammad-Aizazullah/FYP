@@ -122,7 +122,7 @@ def test_dashboard_returns_database_backed_summary_and_scopes_operator_data(
     )
     monkeypatch.setattr(
         "app.api.v1.dashboard.get_storage_status",
-        lambda: {
+        lambda _db=None: {
             "maximum_bytes": 1000,
             "used_bytes": 250,
             "available_bytes": 750,
