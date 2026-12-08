@@ -55,6 +55,7 @@ def list_audit_logs(
             AuditLog.resource_type.ilike(pattern),
             AuditLog.resource_id.ilike(pattern),
             AuditLog.path.ilike(pattern),
+            AuditLog.ip_address.ilike(pattern),
         )
         query = query.where(search_filter)
         count_query = count_query.where(search_filter)
