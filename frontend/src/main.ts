@@ -22,6 +22,7 @@ import { renderCameras } from "./js/pages/cameras";
 import { renderRecordings } from "./js/pages/recordings";
 import { renderIncidents } from "./js/pages/incidents";
 import { renderNotifications } from "./js/pages/notifications";
+import { renderActivityLogs } from "./js/pages/activity-logs";
 import { renderUsers } from "./js/pages/users";
 import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
@@ -60,6 +61,7 @@ function showWorkspace(user: AuthUser): void {
     storage: "Storage",
     incidents: "Incidents",
     notifications: "Notifications",
+    "activity-logs": "Activity logs",
     users: "User management",
     settings: "System settings",
     profile: "Profile"
@@ -91,6 +93,8 @@ function showWorkspace(user: AuthUser): void {
       void renderIncidents(page);
     } else if (selectedPage === "notifications") {
       void renderNotifications(page);
+    } else if (selectedPage === "activity-logs") {
+      void renderActivityLogs(page);
     } else if (selectedPage === "users") {
       void renderUsers(page, user);
     } else if (selectedPage === "settings") {
