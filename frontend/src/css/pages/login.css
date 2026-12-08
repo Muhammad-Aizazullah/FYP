@@ -7,6 +7,8 @@
 }
 
 .auth-card {
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   width: min(100%, 560px);
   min-height: 100vh;
@@ -165,6 +167,8 @@
 }
 
 .auth-aside {
+  grid-column: 1;
+  grid-row: 1;
   position: relative;
   display: flex;
   min-height: 100vh;
@@ -262,6 +266,8 @@
 }
 
 .auth-screen-single .auth-card {
+  grid-column: 1;
+  grid-row: 1;
   width: 100%;
   min-height: 0;
   padding: clamp(30px, 5vw, 52px);
@@ -307,6 +313,8 @@
   }
 
   .auth-card {
+    grid-column: 1;
+    grid-row: 1;
     width: min(100%, 500px);
     min-height: 100vh;
     padding: 34px 25px;
