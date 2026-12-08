@@ -1,4 +1,5 @@
 import uuid
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -189,3 +190,16 @@ def test_idle_live_stream_is_stopped_and_cleaned(tmp_path):
     assert process.stdin.written == b"q\n"
     assert manager.is_live(camera.id) is False
     assert not output.exists()
+
+
+def test_ffmpeg_diagnostics_redact_stream_credentials(caplog):
+    camera_id = uuid.uuid4()
+    stream = BytesIO(
+        b"Failed to open rtsp://viewer:secret@camera.local/live?token=secret"
+    )
+
+    LiveStreamManager._log_process_stderr(camera_id, stream)
+
+    assert "secret" not in caplog.text
+    assert "[credentials-redacted]" in caplog.text
+    assert "[redacted]" in caplog.text
