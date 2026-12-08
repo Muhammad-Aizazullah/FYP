@@ -1,13 +1,6 @@
 import { apiRequest } from "../core/api";
 
 interface SystemSettings {
-  app_name: string;
-  environment: string;
-  session: {
-    max_age_seconds: number;
-    secure_cookie: boolean;
-    same_site: string;
-  };
   storage: {
     maximum_gb: number;
     reserve_gb: number;
@@ -15,9 +8,6 @@ interface SystemSettings {
   };
   permissions: {
     can_edit_storage_policy: boolean;
-  };
-  email: {
-    delivery_configured: boolean;
   };
 }
 
@@ -36,7 +26,7 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">SYSTEM</span><h1>Settings</h1><p class="page-description">Manage the recording policy and review system health information.</p></div>
+        <div><span class="eyebrow">SYSTEM</span><h1>Settings</h1><p class="page-description">Configure the storage capacity and retention policy used by EyeSecure.</p></div>
       </div>
       <section class="panel settings-card settings-policy-card">
         <div class="panel-heading"><div><span class="eyebrow">RECORDING & STORAGE</span><h2>Storage policy</h2></div><span class="settings-state ${canEdit ? "settings-good" : "settings-warning"}">${canEdit ? "Editable" : "View only"}</span></div>
@@ -51,16 +41,6 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
           <p class="settings-note">Reducing the retention period can permanently remove older recordings during the next automatic cleanup.</p>
           <div class="settings-feedback" data-settings-feedback role="status" aria-live="polite"></div>
         </form>
-      </section>
-      <section class="panel settings-card settings-system-card">
-        <div class="panel-heading"><div><span class="eyebrow">SYSTEM INFORMATION</span><h2>Application status</h2></div></div>
-        ${settingRow("Application", data.app_name)}
-        ${settingRow("Environment", data.environment)}
-        ${settingRow("Session lifetime", formatDuration(data.session.max_age_seconds))}
-        ${settingRow("Secure session cookies", data.session.secure_cookie ? "Enabled" : "Disabled")}
-        ${settingRow("Cookie SameSite policy", data.session.same_site)}
-        <div class="settings-email-status"><span>Email delivery configuration</span><strong class="settings-state ${data.email.delivery_configured ? "settings-good" : "settings-warning"}">${data.email.delivery_configured ? "Configured" : "Not configured"}</strong><p>${data.email.delivery_configured ? "SMTP host and sender are configured. This does not guarantee successful delivery; verify by sending a test invitation." : "SMTP host or sender address is missing. Invitation and password reset emails are unavailable until configured."}</p></div>
-        <p class="settings-note">Security and deployment values are managed through the server environment and are intentionally not editable in the browser.</p>
       </section>
     `;
 
@@ -120,16 +100,6 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
       void renderSettings(target);
     });
   }
-}
-
-function settingRow(label: string, value: string): string {
-  return `<div class="setting-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
-}
-
-function formatDuration(seconds: number): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  return hours ? `${hours} hours ${minutes ? `${minutes} minutes` : ""}`.trim() : `${minutes} minutes`;
 }
 
 function escapeHtml(value: string): string {
