@@ -8,7 +8,6 @@ const navigation = [
   { page: "storage", label: "Storage", icon: "storage", enabled: true },
   { page: "incidents", label: "Incidents", icon: "incidents", enabled: true },
   { page: "notifications", label: "Notifications", icon: "notifications", enabled: true },
-  { page: "activity-logs", label: "Activity logs", icon: "activity", enabled: true },
   { page: "users", label: "User management", icon: "users", enabled: true },
   { page: "profile", label: "Profile", icon: "profile", enabled: true }
 ];
@@ -51,7 +50,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
           </nav>
           <div class="sidebar-bottom">
             <div class="sidebar-section-label">SYSTEM</div>
-            ${user.role !== "security_operator" ? `<a class="nav-item" data-page="settings" href="#settings"><span class="nav-icon">${icon("settings")}</span><span>Settings</span></a>` : ""}
+            ${user.role !== "security_operator" ? `<a class="nav-item" data-page="activity-logs" href="#activity-logs"><span class="nav-icon">${icon("activity")}</span><span>Activity logs</span></a><a class="nav-item" data-page="settings" href="#settings"><span class="nav-icon">${icon("settings")}</span><span>Settings</span></a>` : ""}
           </div>
         </div>
       </aside>
