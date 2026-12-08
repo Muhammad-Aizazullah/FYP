@@ -6,8 +6,11 @@ from app.models.system_setting import SystemSetting
 STORAGE_POLICY_KEY = "storage_policy"
 
 
-def get_storage_policy(db: Session | None = None) -> dict[str, int]:
-    settings = get_settings()
+def get_storage_policy(
+    db: Session | None = None,
+    settings_override=None,
+) -> dict[str, int]:
+    settings = settings_override or get_settings()
     policy = {
         "maximum_gb": settings.max_storage_gb,
         "reserve_gb": settings.storage_reserve_gb,
