@@ -15,6 +15,7 @@ import "./css/pages/notifications.css";
 import "./css/pages/incidents.css";
 
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
+import { installPasswordToggles } from "./js/components/password-toggle";
 import { renderApplicationShell } from "./js/core/sidebar";
 import { renderDashboard } from "./js/pages/dashboard";
 import { renderCameras } from "./js/pages/cameras";
@@ -40,6 +41,7 @@ if (!app) {
 }
 
 const root: HTMLDivElement = app;
+installPasswordToggles(root);
 
 function showWorkspace(user: AuthUser): void {
   const page = renderApplicationShell(root, user, async () => {
