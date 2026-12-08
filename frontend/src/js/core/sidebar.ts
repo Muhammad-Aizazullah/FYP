@@ -151,9 +151,6 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
 }
 
-function escapeInitials(value: string): string {
-  return escapeHtml(value.split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase());
-}
 
 function formatRole(role: AuthUser["role"]): string {
   return role.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
