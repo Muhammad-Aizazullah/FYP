@@ -6,7 +6,6 @@ interface IncidentItem {
   camera_id: string | null;
   camera_name: string | null;
   status: string;
-  details: Record<string, unknown> | null;
   started_at: string;
   resolved_at: string | null;
 }
@@ -63,12 +62,11 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
           <button class="button button-secondary" data-clear-filter type="button">Clear</button>
         </form>
         ${visibleItems.length ? visibleItems.map((item) => `
-          <article class="incident-row" data-incident-search="${escapeHtml(`${item.camera_name ?? ""} ${item.type} ${formatDetails(item.details ?? {})}`.toLowerCase())}">
+          <article class="incident-row" data-incident-search="${escapeHtml(`${item.camera_name ?? ""} ${item.type}`.toLowerCase())}">
             <span class="incident-severity">!</span>
             <div class="incident-copy">
               <strong>${escapeHtml(item.camera_name ?? "Camera unavailable")}</strong>
               <span>${escapeHtml(formatType(item.type))} · Reported ${formatDateTime(item.started_at)}</span>
-              ${item.details ? `<small>${escapeHtml(formatDetails(item.details))}</small>` : ""}
             </div>
             <span class="incident-status incident-status-${escapeHtml(item.status)}">${item.status === "resolved" ? "Solved" : "Open"}</span>
           </article>
@@ -107,12 +105,6 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
       void renderIncidents(target);
     });
   }
-}
-
-function formatDetails(details: Record<string, unknown>): string {
-  return Object.entries(details)
-    .map(([key, value]) => `${formatType(key)}: ${typeof value === "object" && value !== null ? JSON.stringify(value) : String(value)}`)
-    .join(" · ");
 }
 
 function formatType(value: string): string {
