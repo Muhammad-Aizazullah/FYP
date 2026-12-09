@@ -43,10 +43,13 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
     <div class="app-shell">
       <div class="sidebar-overlay" data-sidebar-overlay aria-hidden="true"></div>
       <aside class="sidebar" id="app-sidebar" aria-label="Application navigation">
-        <a class="brand" href="#overview" aria-label="EyeSecure dashboard">
-          <img class="brand-logo" data-brand-logo src="/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
-          <span class="brand-name">EyeSecure</span>
-        </a>
+        <div class="sidebar-brand-row">
+          <a class="brand" href="#overview" aria-label="EyeSecure dashboard">
+            <img class="brand-logo" data-brand-logo src="/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
+            <span class="brand-name">EyeSecure</span>
+          </a>
+          <button class="sidebar-collapse-button" type="button" data-sidebar-toggle aria-label="Hide navigation" title="Hide navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7M8 12h13"/></svg></button>
+        </div>
         <div class="sidebar-scroll">
           <div class="sidebar-section-label">WORKSPACE</div>
           <nav class="primary-nav" aria-label="Main navigation">
@@ -63,8 +66,9 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
         </div>
       </aside>
       <main class="main-area">
+        <button class="sidebar-reopen-button" type="button" data-sidebar-toggle aria-label="Show navigation" title="Show navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 16 12l-7 7M3 12h13"/></svg></button>
         <header class="topbar">
-          <button class="topbar-action mobile-menu-button" type="button" data-menu-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Hide navigation">
+          <button class="topbar-action mobile-menu-button" type="button" data-menu-toggle aria-controls="app-sidebar" aria-expanded="false" aria-label="Open navigation menu">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
           <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong id="current-page-label">Overview</strong></div>
@@ -90,7 +94,6 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
           </div>
         </header>
         <section class="page-content" id="page-content" tabindex="-1"></section>
-        <footer class="app-footer"><strong>EyeSecure</strong><span>Camera monitoring and recording workspace</span></footer>
       </main>
     </div>
   `;
@@ -111,9 +114,11 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
   const setDesktopSidebar = (collapsed: boolean): void => {
     appShell?.classList.toggle("sidebar-collapsed", collapsed);
     try { localStorage.setItem(`eyesecure:sidebar:${user.id}`, collapsed ? "closed" : "open"); } catch { }
-    menuToggle?.setAttribute("aria-expanded", String(!collapsed));
-    menuToggle?.setAttribute("aria-label", collapsed ? "Show navigation" : "Hide navigation");
-    if (menuToggle) menuToggle.title = collapsed ? "Show navigation" : "Hide navigation";
+    root.querySelectorAll<HTMLButtonElement>("[data-sidebar-toggle]").forEach((button) => {
+      button.setAttribute("aria-expanded", String(!collapsed));
+      button.setAttribute("aria-label", collapsed ? "Show navigation" : "Hide navigation");
+      button.title = collapsed ? "Show navigation" : "Hide navigation";
+    });
   };
   const applyTheme = (theme: "dark" | "light"): void => {
     document.documentElement.dataset.theme = theme;
@@ -178,11 +183,12 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
   root.querySelectorAll<HTMLAnchorElement>(".profile-menu-link").forEach((link) => link.addEventListener("click", closeProfile));
   root.querySelector<HTMLButtonElement>(".profile-menu-logout")?.addEventListener("click", onLogout);
   menuToggle?.addEventListener("click", () => {
-    if (isMobile()) {
-      sidebar?.classList.contains("is-open") ? closeDrawer() : openDrawer();
-      return;
-    }
-    setDesktopSidebar(!appShell?.classList.contains("sidebar-collapsed"));
+    sidebar?.classList.contains("is-open") ? closeDrawer() : openDrawer();
+  });
+  root.querySelectorAll<HTMLButtonElement>("[data-sidebar-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!isMobile()) setDesktopSidebar(!appShell?.classList.contains("sidebar-collapsed"));
+    });
   });
   window.addEventListener("resize", () => {
     if (isMobile()) {
