@@ -60,13 +60,13 @@ def stop_live_stream(
     validate_csrf(request)
     require_live_camera(db, current_user, camera_id)
 
+    camera_monitor.suppress_auto_start(camera_id, "live")
     if not live_stream_manager.stop(camera_id):
+        camera_monitor.resume_auto_start(camera_id, "live")
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="This camera does not have an active live stream.",
         )
-
-    camera_monitor.suppress_auto_start(camera_id, "live")
     return {
         "camera_id": str(camera_id),
         "status": "stopped",

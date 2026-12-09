@@ -70,9 +70,10 @@ def stop_recording(
     validate_csrf(request)
     if get_camera(db, camera_id) is None or not user_can_access_camera(db, current_user, camera_id):
         raise HTTPException(status_code=404, detail="Camera not found.")
-    if not recording_manager.stop(camera_id):
-        raise HTTPException(status_code=409, detail="This camera is not currently recording.")
     camera_monitor.suppress_auto_start(camera_id, "recording")
+    if not recording_manager.stop(camera_id):
+        camera_monitor.resume_auto_start(camera_id, "recording")
+        raise HTTPException(status_code=409, detail="This camera is not currently recording.")
     return {"message": "Recording stopped."}
 
 
