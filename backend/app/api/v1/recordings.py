@@ -21,6 +21,7 @@ from app.services.recording_service import (
     user_can_access_recording,
 )
 from app.services.storage_service import validate_storage_file_path
+from app.workers.camera_monitor import camera_monitor
 from app.workers.recording_manager import recording_manager
 
 router = APIRouter(prefix="/api/recordings", tags=["Recordings"])
@@ -39,6 +40,7 @@ def start_recording(
     camera = get_camera(db, camera_id)
     if camera is None or not user_can_access_camera(db, current_user, camera_id):
         raise HTTPException(status_code=404, detail="Camera not found.")
+    camera_monitor.resume_auto_start(camera_id, "recording")
     try:
         recording = recording_manager.start(camera)
     except ValueError as exc:
@@ -70,6 +72,7 @@ def stop_recording(
         raise HTTPException(status_code=404, detail="Camera not found.")
     if not recording_manager.stop(camera_id):
         raise HTTPException(status_code=409, detail="This camera is not currently recording.")
+    camera_monitor.suppress_auto_start(camera_id, "recording")
     return {"message": "Recording stopped."}
 
 

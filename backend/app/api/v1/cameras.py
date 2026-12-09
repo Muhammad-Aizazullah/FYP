@@ -94,6 +94,7 @@ def create_camera(
     db.add(camera)
     db.commit()
     db.refresh(camera)
+    camera_monitor.request_check()
 
     return camera
 
@@ -145,6 +146,7 @@ def update_camera(
 
     db.commit()
     db.refresh(camera)
+    camera_monitor.request_check()
 
     return camera
 

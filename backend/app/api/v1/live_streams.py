@@ -9,6 +9,7 @@ from app.db.session import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
 from app.services.camera_service import get_camera, user_can_access_camera
+from app.workers.camera_monitor import camera_monitor
 from app.workers.live_stream_manager import live_stream_manager
 
 router = APIRouter(prefix="/api/cameras", tags=["Live Monitoring"])
@@ -34,6 +35,7 @@ def start_live_stream(
     validate_csrf(request)
     camera = require_live_camera(db, current_user, camera_id)
 
+    camera_monitor.resume_auto_start(camera_id, "live")
     try:
         return live_stream_manager.start(camera)
     except ValueError as exc:
@@ -64,6 +66,7 @@ def stop_live_stream(
             detail="This camera does not have an active live stream.",
         )
 
+    camera_monitor.suppress_auto_start(camera_id, "live")
     return {
         "camera_id": str(camera_id),
         "status": "stopped",
