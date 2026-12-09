@@ -35,9 +35,10 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review open issues reported by EyeSecure and the cameras they affect.</p></div>
+        <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review events reported by EyeSecure and the cameras they affect.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
+      <div class="workspace-notice incident-roadmap-note">Automated incident generation currently covers low-storage recording events. AI-based incidents such as restricted-area entry or unusual activity will appear here after the detection pipeline and temporal rule engine are connected.</div>
       <section class="panel incident-list-panel">
         <div class="incident-toolbar">
           <div><span class="eyebrow">NEEDS ATTENTION</span><h2>Open incidents</h2></div>
@@ -64,7 +65,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
             </div>
             <span class="incident-status">Active</span>
           </article>
-        `).join("") : '<div class="empty-state">No active incidents for the selected camera.</div>'}
+        `).join("") : '<div class="empty-state">No incident records are available. This register displays events reported by EyeSecure; it does not generate detections itself.</div>'}
       </section>
     `;
 

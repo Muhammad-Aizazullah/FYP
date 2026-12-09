@@ -9,14 +9,14 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.models.recording import Recording
 from app.services.storage_service import get_storage_path, validate_storage_file_path
+from app.services.system_settings_service import get_storage_policy
 
 
 def cleanup_expired_recordings(
     db: Session,
     now: datetime | None = None,
 ) -> dict:
-    settings = get_settings()
-    retention_days = min(14, max(1, settings.recording_retention_days))
+    retention_days = get_storage_policy(db, get_settings())["retention_days"]
 
     current_time = now or datetime.now(UTC)
     cutoff = current_time - timedelta(days=retention_days)

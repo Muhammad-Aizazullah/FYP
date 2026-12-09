@@ -29,7 +29,13 @@ interface HlsPlayer {
 }
 
 interface HlsConstructor {
-  new (): HlsPlayer;
+  new (config?: {
+    lowLatencyMode?: boolean;
+    liveSyncDurationCount?: number;
+    liveMaxLatencyDurationCount?: number;
+    maxLiveSyncPlaybackRate?: number;
+    backBufferLength?: number;
+  }): HlsPlayer;
   isSupported(): boolean;
   Events: { ERROR: string };
 }
@@ -74,35 +80,32 @@ export async function renderMonitoring(
     const liveStatuses = new Map(statuses.map((item) => [item.camera_id, item]));
     const canStop = managerRoles.has(user.role);
     const pinnedCameraIds = loadPinnedCameras(user.id);
-    const cameraSizes = loadCameraSizes(user.id);
     const cameraDimensions = loadCameraDimensions(user.id);
+    const cameraOrder = loadCameraOrder(user.id);
 
     target.innerHTML = `
       <div class="page-heading">
         <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
-        <button class="button button-secondary" data-refresh type="button">Refresh</button>
+        <div class="page-heading-actions"><button class="button button-secondary" data-reset-layout type="button">Reset layout</button><button class="button button-secondary" data-refresh type="button">Refresh</button></div>
       </div>
       <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity. Pin important cameras and adjust each viewing window to suit your workspace.</div>
       <section class="monitoring-grid">
-        ${cameras.length ? [...cameras].sort((a, b) => Number(pinnedCameraIds.has(b.id)) - Number(pinnedCameraIds.has(a.id))).map((camera) => {
+        ${cameras.length ? [...cameras].sort((a, b) => {
+          const ai = cameraOrder.indexOf(a.id);
+          const bi = cameraOrder.indexOf(b.id);
+          if (ai >= 0 || bi >= 0) return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
+          return Number(pinnedCameraIds.has(b.id)) - Number(pinnedCameraIds.has(a.id));
+        }).map((camera) => {
           const cameraHealth = health.get(camera.id)?.status ?? "unknown";
           const live = liveStatuses.get(camera.id);
           return `
-            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}" data-size="${cameraSizes[camera.id] ?? "medium"}">
+            <article class="monitor-card" data-monitor-card="${escapeHtml(camera.id)}" draggable="true">
               <div class="monitor-card-heading">
                 <div><h2>${escapeHtml(camera.name)}</h2><span>${escapeHtml(camera.location ?? "Location not set")}</span></div>
                 <div class="monitor-heading-actions">
                   <span class="camera-state state-${escapeHtml(cameraHealth)}"><i></i>${escapeHtml(formatStatus(cameraHealth))}</span>
-                  <button class="monitor-pin-button ${pinnedCameraIds.has(camera.id) ? "is-pinned" : ""}" data-pin="${escapeHtml(camera.id)}" type="button" aria-pressed="${pinnedCameraIds.has(camera.id)}">${pinnedCameraIds.has(camera.id) ? "★ Pinned" : "☆ Pin"}</button>
+                  <button class="monitor-pin-button ${pinnedCameraIds.has(camera.id) ? "is-pinned" : ""}" data-pin="${escapeHtml(camera.id)}" type="button" aria-pressed="${pinnedCameraIds.has(camera.id)}">${pinnedCameraIds.has(camera.id) ? "★ Pinned" : "☆ Pin"}</button><button class="monitor-pin-button" data-maximize="${escapeHtml(camera.id)}" type="button" aria-pressed="false">Maximize</button>
                 </div>
-              </div>
-              <div class="monitor-size-control">
-                <label for="monitor-size-${escapeHtml(camera.id)}">Window size</label>
-                <select id="monitor-size-${escapeHtml(camera.id)}" data-size-select="${escapeHtml(camera.id)}">
-                  <option value="small" ${(cameraSizes[camera.id] ?? "medium") === "small" ? "selected" : ""}>Small</option>
-                  <option value="medium" ${(cameraSizes[camera.id] ?? "medium") === "medium" ? "selected" : ""}>Medium</option>
-                  <option value="large" ${(cameraSizes[camera.id] ?? "medium") === "large" ? "selected" : ""}>Large</option>
-                </select>
               </div>
               <div class="monitor-video-wrap">
                 <video class="monitor-video" controls muted playsinline autoplay preload="none" hidden></video>
@@ -120,6 +123,14 @@ export async function renderMonitoring(
                   ${canStop ? `<button class="text-button" data-stop="${escapeHtml(camera.id)}" type="button" ${live?.is_live ? "" : "disabled"}>Stop stream</button>` : ""}
                 </div>
               </div>
+              <span class="resize-handle resize-n" data-resize-handle="n" aria-hidden="true"></span>
+              <span class="resize-handle resize-e" data-resize-handle="e" aria-hidden="true"></span>
+              <span class="resize-handle resize-s" data-resize-handle="s" aria-hidden="true"></span>
+              <span class="resize-handle resize-w" data-resize-handle="w" aria-hidden="true"></span>
+              <span class="resize-handle resize-ne" data-resize-handle="ne" aria-hidden="true"></span>
+              <span class="resize-handle resize-se" data-resize-handle="se" aria-hidden="true"></span>
+              <span class="resize-handle resize-sw" data-resize-handle="sw" aria-hidden="true"></span>
+              <span class="resize-handle resize-nw" data-resize-handle="nw" aria-hidden="true"></span>
             </article>
           `;
         }).join("") : '<div class="empty-state">No cameras are assigned to your account.</div>'}
@@ -130,15 +141,105 @@ export async function renderMonitoring(
       const cameraId = card.dataset.monitorCard;
       if (!cameraId) return;
       const saved = cameraDimensions[cameraId];
-      if (saved) { card.style.width = `${saved.width}px`; card.style.height = `${saved.height}px`; }
+      if (saved && !window.matchMedia("(max-width: 760px)").matches) { card.style.flex = "0 1 auto"; card.style.width = `${saved.width}px`; card.style.height = `${saved.height}px`; }
       const observer = new ResizeObserver((entries) => {
         const size = entries[0]?.contentRect;
-        if (!size || size.width < 280 || size.height < 220) return;
+        if (!size || size.width < 280 || size.height < 220 || window.matchMedia("(max-width: 760px)").matches) return;
         cameraDimensions[cameraId] = { width: Math.round(size.width), height: Math.round(size.height) };
         saveCameraDimensions(user.id, cameraDimensions);
       });
       observer.observe(card);
       tileObservers.set(cameraId, observer);
+      card.querySelectorAll<HTMLElement>("[data-resize-handle]").forEach((handle) => {
+        handle.addEventListener("pointerdown", (event) => {
+          if (window.matchMedia("(max-width: 760px)").matches) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const direction = handle.dataset.resizeHandle ?? "";
+          const startX = event.clientX;
+          const startY = event.clientY;
+          const startWidth = card.getBoundingClientRect().width;
+          const startHeight = card.getBoundingClientRect().height;
+          handle.setPointerCapture(event.pointerId);
+          const move = (moveEvent: PointerEvent): void => {
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            const width = direction.includes("e") ? startWidth + dx : direction.includes("w") ? startWidth - dx : startWidth;
+            const height = direction.includes("s") ? startHeight + dy : direction.includes("n") ? startHeight - dy : startHeight;
+            card.style.flex = "0 1 auto";
+            card.style.width = `${Math.max(280, Math.min(width, 1100))}px`;
+            card.style.height = `${Math.max(240, Math.min(height, 1000))}px`;
+          };
+          const finish = (): void => {
+            handle.removeEventListener("pointermove", move);
+            handle.removeEventListener("pointerup", finish);
+            handle.removeEventListener("pointercancel", finish);
+            const rect = card.getBoundingClientRect();
+            cameraDimensions[cameraId] = { width: Math.round(rect.width), height: Math.round(rect.height) };
+            saveCameraDimensions(user.id, cameraDimensions);
+          };
+          handle.addEventListener("pointermove", move);
+          handle.addEventListener("pointerup", finish, { once: true });
+          handle.addEventListener("pointercancel", finish, { once: true });
+        });
+      });
+    });
+    let draggedCameraId: string | null = null;
+    target.querySelectorAll<HTMLElement>("[data-monitor-card]").forEach((card) => {
+      card.addEventListener("dragstart", (event) => {
+        if (event.target instanceof HTMLElement && event.target.closest("button")) { event.preventDefault(); return; }
+        draggedCameraId = card.dataset.monitorCard ?? null;
+        card.classList.add("is-dragging");
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", draggedCameraId ?? "");
+        }
+      });
+      card.addEventListener("dragend", () => {
+        card.classList.remove("is-dragging");
+        target.querySelectorAll(".monitor-card").forEach((item) => item.classList.remove("is-drop-target"));
+      });
+      card.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        card.classList.add("is-drop-target");
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("is-drop-target"));
+      card.addEventListener("drop", (event) => {
+        event.preventDefault();
+        card.classList.remove("is-drop-target");
+        const destinationId = card.dataset.monitorCard;
+        if (!draggedCameraId || !destinationId || draggedCameraId === destinationId) return;
+        const ids = [...target.querySelectorAll<HTMLElement>("[data-monitor-card]")].map((item) => item.dataset.monitorCard ?? "").filter(Boolean);
+        const from = ids.indexOf(draggedCameraId);
+        const to = ids.indexOf(destinationId);
+        if (from < 0 || to < 0) return;
+        ids.splice(from, 1);
+        ids.splice(to, 0, draggedCameraId);
+        saveCameraOrder(user.id, ids);
+        void renderMonitoring(target, user);
+      });
+    });
+    target.querySelectorAll<HTMLButtonElement>("[data-maximize]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const cameraId = button.dataset.maximize;
+        if (!cameraId) return;
+        const card = target.querySelector<HTMLElement>('[data-monitor-card="' + cameraId + '"]');
+        if (!card) return;
+        const maximized = !card.classList.contains("is-maximized");
+        target.querySelectorAll<HTMLElement>(".monitor-card.is-maximized").forEach((item) => {
+          item.classList.remove("is-maximized");
+          const control = item.querySelector<HTMLButtonElement>("[data-maximize]");
+          if (control) { control.textContent = "Maximize"; control.setAttribute("aria-pressed", "false"); }
+        });
+        if (maximized) { card.classList.add("is-maximized"); button.textContent = "Restore"; button.setAttribute("aria-pressed", "true"); }
+      });
+    });
+    target.querySelector<HTMLButtonElement>("[data-reset-layout]")?.addEventListener("click", () => {
+      try {
+        localStorage.removeItem("eyesecure:camera-dimensions:" + user.id);
+        localStorage.removeItem("eyesecure:camera-order:" + user.id);
+      } catch { return; }
+      void renderMonitoring(target, user);
     });
     target.querySelector<HTMLButtonElement>("[data-refresh]")?.addEventListener("click", () => {
       void renderMonitoring(target, user);
@@ -153,18 +254,6 @@ export async function renderMonitoring(
         else pinned.add(cameraId);
         savePinnedCameras(user.id, pinned);
         void renderMonitoring(target, user);
-      });
-    });
-
-    target.querySelectorAll<HTMLSelectElement>("[data-size-select]").forEach((select) => {
-      select.addEventListener("change", () => {
-        const cameraId = select.dataset.sizeSelect;
-        if (!cameraId || !["small", "medium", "large"].includes(select.value)) return;
-        const sizes = loadCameraSizes(user.id);
-        sizes[cameraId] = select.value as CameraWindowSize;
-        saveCameraSizes(user.id, sizes);
-        const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
-        if (card) card.dataset.size = select.value;
       });
     });
 
@@ -256,8 +345,6 @@ export async function renderMonitoring(
   }
 }
 
-type CameraWindowSize = "small" | "medium" | "large";
-
 function loadPinnedCameras(userId: string): Set<string> {
   try {
     const value = localStorage.getItem(`eyesecure:pinned-cameras:${userId}`);
@@ -276,24 +363,19 @@ function savePinnedCameras(userId: string, pinned: Set<string>): void {
   }
 }
 
-function loadCameraSizes(userId: string): Record<string, CameraWindowSize> {
+function loadCameraOrder(userId: string): string[] {
   try {
-    const value = localStorage.getItem(`eyesecure:camera-window-sizes:${userId}`);
-    const parsed: unknown = value ? JSON.parse(value) : {};
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter((entry): entry is [string, CameraWindowSize] =>
-        ["small", "medium", "large"].includes(String(entry[1]))
-      )
-    );
+    const value = localStorage.getItem(`eyesecure:camera-order:${userId}`);
+    const parsed: unknown = value ? JSON.parse(value) : [];
+    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
   } catch {
-    return {};
+    return [];
   }
 }
 
-function saveCameraSizes(userId: string, sizes: Record<string, CameraWindowSize>): void {
+function saveCameraOrder(userId: string, order: string[]): void {
   try {
-    localStorage.setItem(`eyesecure:camera-window-sizes:${userId}`, JSON.stringify(sizes));
+    localStorage.setItem(`eyesecure:camera-order:${userId}`, JSON.stringify(order));
   } catch {
     return;
   }
@@ -351,7 +433,13 @@ async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Prom
     throw new Error("This browser cannot play HLS video.");
   }
 
-  const player = new Hls();
+  const player = new Hls({
+    lowLatencyMode: true,
+    liveSyncDurationCount: 1,
+    liveMaxLatencyDurationCount: 3,
+    maxLiveSyncPlaybackRate: 1.5,
+    backBufferLength: 15
+  });
   players.set(cameraId, player);
   player.loadSource(playlistUrl);
   player.attachMedia(video);

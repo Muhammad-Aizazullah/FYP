@@ -96,7 +96,7 @@ def dashboard_summary(
             active_incident_query = active_incident_query.where(Incident.id.is_(None))
 
     active_incidents = int(db.scalar(active_incident_query) or 0)
-    storage = get_storage_status()
+    storage = get_storage_status(db)
 
     return {
         "cameras": {

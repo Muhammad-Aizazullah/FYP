@@ -1,3 +1,4 @@
+import { confirmAction } from "../core/confirm";
 import { apiRequest } from "../core/api";
 import type { AuthUser } from "../core/auth";
 
@@ -38,11 +39,11 @@ export async function renderStorage(target: HTMLElement, user: AuthUser): Promis
       </div>
       <section class="panel storage-overview-panel">
         <div class="storage-overview-top">
-          <div><span class="eyebrow">RECORDING SPACE LIMIT</span><h2>${formatBytes(data.used_bytes)} <small>used of ${formatBytes(data.maximum_bytes)}</small></h2></div>
+          <div><span class="eyebrow">RECORDING QUOTA</span><h2>${formatBytes(data.used_bytes)} <small>used of ${formatBytes(data.maximum_bytes)}</small></h2></div>
           <span class="storage-state ${data.can_record ? "state-ready" : "state-warning"}"><span></span>${data.can_record ? "Recording capacity available" : "Recording capacity low"}</span>
         </div>
         <div class="storage-track storage-track-large"><span style="width:${width}%"></span></div>
-        <div class="storage-details"><span>${width.toFixed(1)}% of the recording limit used</span><span>${formatBytes(data.available_bytes)} available for new recordings</span></div>
+        <div class="storage-details"><span>${width.toFixed(1)}% of the configured recording quota used</span><span>${formatBytes(data.available_bytes)} usable disk space for new recordings</span></div>
       </section>
       <div class="storage-metrics-grid">
         <article class="metric-card"><span class="metric-label">Space kept free</span><div class="metric-value">${formatBytes(data.reserve_bytes)}</div><div class="metric-foot">Held back so the disk does not fill completely</div></article>
@@ -66,8 +67,9 @@ export async function renderStorage(target: HTMLElement, user: AuthUser): Promis
     });
 
     target.querySelector<HTMLButtonElement>("[data-cleanup]")?.addEventListener("click", async (event) => {
-      if (!window.confirm("Run retention cleanup now? Expired recordings will be permanently removed.")) return;
       const button = event.currentTarget as HTMLButtonElement;
+      const accepted = await confirmAction({ title: "Run recording cleanup?", message: "Expired recordings beyond the retention period will be permanently removed. Active recordings are not affected.", confirmLabel: "Run cleanup", danger: true });
+      if (!accepted) return;
       const message = target.querySelector<HTMLElement>("#storage-message");
       button.disabled = true;
       try {

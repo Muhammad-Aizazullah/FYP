@@ -1,5 +1,6 @@
 import time
 from datetime import UTC, datetime
+from io import BytesIO
 from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
@@ -370,3 +371,16 @@ def test_camera_deletion_lock_is_released_when_stop_raises(monkeypatch):
 
     assert manager.begin_camera_deletion(camera_id) is False
     assert camera_id not in manager._deleting_cameras
+
+
+def test_ffmpeg_recording_diagnostics_redact_stream_credentials(caplog):
+    camera_id = uuid4()
+    stream = BytesIO(
+        b"Failed to open http://viewer:secret@camera.local/video?password=secret"
+    )
+
+    RecordingManager._log_process_stderr(camera_id, stream)
+
+    assert "secret" not in caplog.text
+    assert "[credentials-redacted]" in caplog.text
+    assert "[redacted]" in caplog.text

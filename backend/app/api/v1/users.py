@@ -72,7 +72,11 @@ def invite_user(
 
         invitation_url = f"{settings.frontend_origin.rstrip('/')}/accept-invitation?token={token}"
 
-        if settings.app_env.lower() == "production":
+        smtp_ready = bool(
+            getattr(settings, "smtp_host", "")
+            and getattr(settings, "smtp_from_email", "")
+        )
+        if settings.app_env.lower() == "production" or smtp_ready:
             send_invitation_email(
                 recipient=invitation.email,
                 full_name=invitation.full_name,

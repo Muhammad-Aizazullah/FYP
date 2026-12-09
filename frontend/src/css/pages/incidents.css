@@ -35,7 +35,7 @@
   border: 1px solid var(--border);
   border-radius: 5px;
   color: var(--text);
-  background: #0d1723;
+  background: var(--surface-raised);
   font: inherit;
   font-size: 10px;
 }
@@ -78,6 +78,6 @@
   border-color: var(--border-soft);
 }
 :root[data-theme="light"] .incident-severity {
-  color: #8d5e27;
-  background: rgba(154, 107, 50, 0.1);
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
 }

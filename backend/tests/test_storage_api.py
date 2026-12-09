@@ -19,7 +19,7 @@ def test_storage_status_requires_authentication(test_environment):
 def test_storage_status_does_not_expose_server_path(test_environment, monkeypatch):
     monkeypatch.setattr(
         "app.api.v1.storage.get_storage_status",
-        lambda: {
+        lambda _db=None: {
             "storage_path": "/private/server/storage",
             "maximum_bytes": 1000,
             "used_bytes": 100,

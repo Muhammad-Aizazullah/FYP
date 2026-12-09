@@ -13,6 +13,8 @@ import "./css/pages/storage.css";
 import "./css/pages/monitoring.css";
 import "./css/pages/notifications.css";
 import "./css/pages/incidents.css";
+import "./css/pages/activity-logs.css";
+import "./css/pages/ai-workspace.css";
 
 import { getCurrentUser, signOut, type AuthUser } from "./js/core/auth";
 import { installPasswordToggles } from "./js/components/password-toggle";
@@ -21,7 +23,12 @@ import { renderDashboard } from "./js/pages/dashboard";
 import { renderCameras } from "./js/pages/cameras";
 import { renderRecordings } from "./js/pages/recordings";
 import { renderIncidents } from "./js/pages/incidents";
+import { renderVideoSearch } from "./js/pages/video-search";
+import { renderDetectionEvents } from "./js/pages/detection-events";
+import { renderTemporalRules } from "./js/pages/temporal-rules";
+import { renderAlerts } from "./js/pages/alerts";
 import { renderNotifications } from "./js/pages/notifications";
+import { renderActivityLogs } from "./js/pages/activity-logs";
 import { renderUsers } from "./js/pages/users";
 import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
@@ -59,9 +66,14 @@ function showWorkspace(user: AuthUser): void {
     recordings: "Recordings",
     storage: "Storage",
     incidents: "Incidents",
+    "video-search": "Video search",
+    "detection-events": "Detection events",
+    "temporal-rules": "Temporal rules",
+    alerts: "Alert settings",
     notifications: "Notifications",
+    "activity-logs": "Activity logs",
     users: "User management",
-    settings: "System settings",
+    settings: "Settings",
     profile: "Profile"
   };
 
@@ -89,8 +101,18 @@ function showWorkspace(user: AuthUser): void {
       void renderStorage(page, user);
     } else if (selectedPage === "incidents") {
       void renderIncidents(page);
+    } else if (selectedPage === "video-search") {
+      renderVideoSearch(page);
+    } else if (selectedPage === "detection-events") {
+      renderDetectionEvents(page);
+    } else if (selectedPage === "temporal-rules") {
+      renderTemporalRules(page);
+    } else if (selectedPage === "alerts") {
+      renderAlerts(page);
     } else if (selectedPage === "notifications") {
       void renderNotifications(page);
+    } else if (selectedPage === "activity-logs") {
+      void renderActivityLogs(page);
     } else if (selectedPage === "users") {
       void renderUsers(page, user);
     } else if (selectedPage === "settings") {

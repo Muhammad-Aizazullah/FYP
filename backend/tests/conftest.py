@@ -35,6 +35,7 @@ def test_environment():
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.state.audit_session_factory = TestingSessionLocal
 
     password_hash = hash_password("TestPassword123!")
 
@@ -82,5 +83,7 @@ def test_environment():
         }
 
     app.dependency_overrides.clear()
+    if hasattr(app.state, "audit_session_factory"):
+        delattr(app.state, "audit_session_factory")
     Base.metadata.drop_all(bind=engine)
     engine.dispose()

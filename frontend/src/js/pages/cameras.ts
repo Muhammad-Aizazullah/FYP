@@ -119,7 +119,7 @@ export async function renderCameras(target: HTMLElement, user: AuthUser): Promis
           await renderCameras(target, user);
         } catch (error) {
           button.disabled = false;
-          showPageError(target, error);
+          showCameraOperationError(target, cameraId, error);
         }
       });
     });
@@ -367,6 +367,20 @@ function closeDialog(target: HTMLElement): void {
 function setDialogError(target: HTMLElement, error: unknown): void {
   const message = target.querySelector<HTMLElement>(".camera-dialog-message");
   if (message) message.textContent = error instanceof Error ? error.message : "The requested change could not be saved.";
+}
+
+function showCameraOperationError(target: HTMLElement, cameraId: string, error: unknown): void {
+  const card = target.querySelector<HTMLElement>(`[data-camera-card="${cameraId}"]`);
+  if (!card) return;
+  let message = card.querySelector<HTMLElement>(".camera-operation-message");
+  if (!message) {
+    message = document.createElement("p");
+    message.className = "camera-operation-message";
+    message.setAttribute("role", "alert");
+    card.append(message);
+  }
+  const raw = error instanceof Error ? error.message : "Recording could not be started.";
+  message.textContent = raw.replace(/((?:rtsp|rtsps|https?):\/\/)[^/@\s]+:[^/@\s]+@/gi, "$1[credentials]@");
 }
 
 function showPageError(target: HTMLElement, error: unknown): void {

@@ -13,8 +13,10 @@ def test_live_stream_command_builds_rtsp_hls_transcode(tmp_path, monkeypatch):
     assert command[command.index("-rtsp_transport") + 1] == "tcp"
     assert command[command.index("-c:v") + 1] == "libx264"
     assert command[command.index("-f") + 1] == "hls"
-    assert command[command.index("-hls_time") + 1] == "2"
-    assert command[command.index("-hls_list_size") + 1] == "6"
+    assert command[command.index("-hls_time") + 1] == "1"
+    assert command[command.index("-hls_list_size") + 1] == "3"
+    assert command[command.index("-force_key_frames") + 1] == "expr:gte(t,n_forced*1)"
+    assert command[command.index("-preset") + 1] == "ultrafast"
     assert str(tmp_path / "index.m3u8") == command[-1]
 
 

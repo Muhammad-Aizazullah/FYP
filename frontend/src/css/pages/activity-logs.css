@@ -1,0 +1,188 @@
+.audit-filters {
+  margin-bottom: 14px;
+  padding: 16px;
+}
+
+.audit-filters form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) repeat(3, minmax(130px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.audit-filters label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.audit-filters input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  outline: none;
+  color: var(--text);
+  background: var(--surface-inset);
+  font: inherit;
+  font-size: 11px;
+}
+
+.audit-filters input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.audit-filter-actions,
+.audit-pagination > div {
+  display: flex;
+  gap: 7px;
+}
+
+.audit-table-panel {
+  overflow: hidden;
+}
+
+.audit-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 18px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.audit-table-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.audit-table-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.audit-access-note {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.audit-table-wrap {
+  overflow-x: auto;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.audit-table th {
+  padding: 11px 15px;
+  color: var(--muted);
+  background: var(--surface-raised);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.audit-table td {
+  padding: 13px 15px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--muted-strong);
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+.audit-table td strong,
+.audit-table td small {
+  display: block;
+}
+
+.audit-table td strong {
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.audit-table td small {
+  max-width: 260px;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-role {
+  display: inline-block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.audit-result {
+  display: inline-flex;
+  min-width: 32px;
+  justify-content: center;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: var(--green);
+  background: var(--accent-soft);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.audit-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.audit-empty {
+  padding: 40px 18px;
+}
+
+@media (max-width: 1050px) {
+  .audit-filters form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .audit-filter-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .audit-filters form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .audit-filter-actions {
+    grid-column: auto;
+  }
+
+  .audit-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .audit-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

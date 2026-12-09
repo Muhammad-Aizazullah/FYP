@@ -28,7 +28,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-top: 19px;
-  color: #718398;
+  color: var(--muted);
   font-size: 9px;
 }
 
@@ -92,14 +92,14 @@
   border: 1px solid var(--border-soft);
   border-radius: 6px;
   color: var(--text);
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--surface-raised);
   text-decoration: none;
   transition: border-color 140ms ease, background 140ms ease;
 }
 
 .dashboard-shortcut-grid a:hover {
   border-color: var(--border);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--surface-hover);
 }
 
 .dashboard-shortcut-grid strong {

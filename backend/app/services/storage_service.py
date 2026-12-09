@@ -2,6 +2,7 @@ import shutil
 from pathlib import Path
 
 from app.core.config import get_settings
+from app.services.system_settings_service import get_storage_policy
 
 GIGABYTE = 1024**3
 MINIMUM_RECORDING_HEADROOM_BYTES = 64 * 1024**2
@@ -12,13 +13,14 @@ def get_storage_path() -> Path:
     return Path(settings.storage_path).resolve()
 
 
-def get_storage_status() -> dict:
+def get_storage_status(db=None) -> dict:
     settings = get_settings()
+    policy = get_storage_policy(db, settings)
     root = get_storage_path()
     root.mkdir(parents=True, exist_ok=True)
 
-    maximum_bytes = settings.max_storage_gb * GIGABYTE
-    reserve_bytes = settings.storage_reserve_gb * GIGABYTE
+    maximum_bytes = policy["maximum_gb"] * GIGABYTE
+    reserve_bytes = policy["reserve_gb"] * GIGABYTE
 
     used_bytes = sum(
         item.stat().st_size for item in root.rglob("*") if item.is_file() and not item.is_symlink()
@@ -29,7 +31,7 @@ def get_storage_status() -> dict:
     physical_available = max(0, disk.free - reserve_bytes)
     available_bytes = min(quota_available, physical_available)
 
-    retention_days = min(14, max(1, settings.recording_retention_days))
+    retention_days = policy["retention_days"]
 
     return {
         "storage_path": str(root),

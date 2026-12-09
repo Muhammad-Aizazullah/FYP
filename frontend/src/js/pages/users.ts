@@ -1,3 +1,4 @@
+import { confirmAction } from "../core/confirm";
 import { apiRequest } from "../core/api";
 import type { AuthUser } from "../core/auth";
 
@@ -93,9 +94,9 @@ export async function renderUsers(target: HTMLElement, currentUser: AuthUser): P
             role: formData.get("role")
           })
         });
-        result.innerHTML = invitation.invitation_url
-          ? `${escapeHtml(invitation.message)} <a href="${escapeHtml(invitation.invitation_url)}" target="_blank" rel="noopener noreferrer">Open invitation link</a>`
-          : `${escapeHtml(invitation.message)} Email sent to the invited user.`;
+        result.textContent = invitation.invitation_url
+          ? "Invitation was created, but email delivery is disabled in this environment. No invitation email was sent."
+          : "Invitation email sent successfully.";
         result.classList.add("message-success");
         button.disabled = false;
         button.textContent = "Send another invitation";
@@ -131,7 +132,7 @@ export async function renderUsers(target: HTMLElement, currentUser: AuthUser): P
         const userId = button.dataset.userId;
         if (!userId) return;
         const isDeactivation = button.dataset.active === "true";
-        if (isDeactivation && !window.confirm("Deactivate this account? Its active sessions will be revoked.")) return;
+        if (isDeactivation && !(await confirmAction({ title: "Deactivate account?", message: "This account will lose access and its active sessions will be revoked.", confirmLabel: "Deactivate", danger: true }))) return;
         button.disabled = true;
         try {
           await apiRequest(`/api/users/${encodeURIComponent(userId)}/status`, {
@@ -142,7 +143,8 @@ export async function renderUsers(target: HTMLElement, currentUser: AuthUser): P
         } catch (error) {
           button.disabled = false;
           const message = error instanceof Error ? error.message : "User status could not be updated.";
-          window.alert(message);
+          button.textContent = message;
+          button.setAttribute("aria-label", message);
         }
       });
     });

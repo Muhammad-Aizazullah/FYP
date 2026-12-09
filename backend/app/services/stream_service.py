@@ -98,8 +98,14 @@ def build_live_stream_command(
         get_ffmpeg_binary(),
         "-hide_banner",
         "-loglevel",
-        "error",
+        "warning",
         "-nostats",
+        "-fflags",
+        "nobuffer",
+        "-probesize",
+        "1000000",
+        "-analyzeduration",
+        "1000000",
         "-y",
     ]
 
@@ -114,19 +120,29 @@ def build_live_stream_command(
             "-c:v",
             "libx264",
             "-preset",
-            "veryfast",
+            "ultrafast",
             "-tune",
             "zerolatency",
             "-pix_fmt",
             "yuv420p",
+            "-g",
+            "30",
+            "-keyint_min",
+            "30",
+            "-sc_threshold",
+            "0",
+            "-force_key_frames",
+            "expr:gte(t,n_forced*1)",
             "-f",
             "hls",
             "-hls_time",
-            "2",
+            "1",
             "-hls_list_size",
-            "6",
+            "3",
+            "-hls_delete_threshold",
+            "2",
             "-hls_flags",
-            "delete_segments+append_list+omit_endlist+independent_segments",
+            "delete_segments+append_list+omit_endlist+independent_segments+program_date_time",
             "-hls_segment_filename",
             str(segment_pattern),
             str(playlist_path),
@@ -134,7 +150,6 @@ def build_live_stream_command(
     )
 
     return command
-
 
 def validate_recording_file(file_path: Path, timeout_seconds: int = 15) -> bool:
     try:

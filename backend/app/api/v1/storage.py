@@ -14,8 +14,9 @@ router = APIRouter(prefix="/api/storage", tags=["Storage"])
 @router.get("/status")
 def storage_status(
     current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
-    status = get_storage_status()
+    status = get_storage_status(db)
     status.pop("storage_path", None)
     return status
 
