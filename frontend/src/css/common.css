@@ -39,3 +39,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .brand-logo { display: block; width: 34px; height: 34px; flex: 0 0 34px; object-fit: contain; }
 .brand-mark[hidden], .brand-logo[hidden] { display: none; }
 .app-footer { line-height: 1.5; }
+
+.metric-icon, .metric-icon-teal, .metric-icon-blue, .metric-icon-amber, .metric-icon-slate,
+.activity-symbol, .recording-symbol, .incident-symbol, .incident-severity {
+  color: var(--muted-strong);
+  background: var(--surface-raised);
+}
+.monitor-placeholder { color: var(--muted); background: #0A0A0A; }
+.monitor-placeholder strong { color: #E5E5E5; }
+.monitor-video-wrap, .monitor-video { background: #0A0A0A; }
+.monitor-pin-button.is-pinned { border-color: var(--border); color: var(--text); background: var(--surface-hover); }
