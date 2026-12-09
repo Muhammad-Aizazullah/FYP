@@ -41,12 +41,30 @@ export async function apiRequest<T>(
     headers.set("X-CSRF-Token", csrfToken ?? (await getCsrfToken()));
   }
 
-  const response = await fetch(path, {
-    ...options,
-    method,
-    headers,
-    credentials: "same-origin"
-  });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 20000);
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      method,
+      headers,
+      credentials: "same-origin",
+      signal: controller.signal
+    });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new ApiError("The server did not respond. Check the connection and try again.", 0);
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+
+  if (response.status === 401 && !path.startsWith("/api/auth/login") && !path.startsWith("/api/auth/csrf") && !path.startsWith("/api/auth/forgot-password") && !path.startsWith("/api/auth/reset-password") && !path.startsWith("/api/users/accept-invitation")) {
+    csrfToken = null;
+    window.dispatchEvent(new Event("eyesecure:session-expired"));
+  }
 
   if (response.status === 204) {
     return undefined as T;
