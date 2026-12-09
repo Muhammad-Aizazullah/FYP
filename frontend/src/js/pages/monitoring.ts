@@ -60,6 +60,12 @@ export function disconnectAllPlayers(): void {
     player.destroy();
   }
   players.clear();
+  document.querySelectorAll<HTMLVideoElement>(".monitor-video").forEach((video) => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
+  attachedCameraIds.clear();
   disconnectMonitoringObservers();
 }
 
