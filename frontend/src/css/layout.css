@@ -25,7 +25,7 @@
 .sidebar-collapse-button, .sidebar-reopen-button { display: inline-flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 5px; color: var(--muted); background: transparent; cursor: pointer; }
 .sidebar-collapse-button:hover, .sidebar-reopen-button:hover { border-color: var(--border); color: var(--text); background: var(--surface-hover); }
 .sidebar-collapse-button svg, .sidebar-reopen-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sidebar-reopen-button { display: none; position: absolute; z-index: 21; top: 13px; left: 16px; border-color: var(--border); background: var(--surface); box-shadow: var(--shadow); }
+.sidebar-reopen-button { display: none; position: fixed; z-index: 35; top: 13px; left: 16px; border-color: var(--border); background: var(--surface); box-shadow: var(--shadow); }
 .app-shell.sidebar-collapsed .sidebar-reopen-button { display: inline-flex; }
 .app-shell.sidebar-collapsed .topbar { padding-left: 60px; }
 .profile-menu-wrap { position: relative; }
