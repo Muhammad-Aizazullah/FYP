@@ -21,6 +21,15 @@ def test_storage_status_calculates_usage(tmp_path, monkeypatch):
     )
 
     monkeypatch.setattr(storage_service, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        storage_service,
+        "get_storage_policy",
+        lambda _db, _settings: {
+            "maximum_gb": 100,
+            "reserve_gb": 5,
+            "retention_days": 14,
+        },
+    )
 
     result = storage_service.get_storage_status()
 
