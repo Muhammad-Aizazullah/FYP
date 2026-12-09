@@ -43,7 +43,6 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
         <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review events reported by EyeSecure and the cameras they affect.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
-      <div class="workspace-notice incident-roadmap-note">More types of camera activity will appear here as they become available.</div>
       <section class="panel incident-list-panel">
         <div class="incident-toolbar">
           <div><span class="eyebrow">INCIDENT HISTORY</span><h2>${statusFilter === "solved" ? "Solved incidents" : statusFilter === "all" ? "All incidents" : "Open incidents"}</h2></div>
@@ -71,7 +70,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
             </div>
             <span class="incident-status incident-status-${escapeHtml(item.status)}">${item.status === "resolved" ? "Solved" : "Open"}</span>
           </article>
-        `).join("") : '`<div class="empty-state">${statusFilter === "solved" ? "No solved incidents yet." : statusFilter === "active" ? "No open incidents. All reported incidents have been resolved." : "No incident records are available yet."}</div>`'}
+        `).join("") : '`<div class="empty-state">${statusFilter === "solved" ? "No solved incidents yet." : statusFilter === "active" ? "No open incidents." : "No incident records are available yet."}</div>`'}
       </section>
     `;
 
