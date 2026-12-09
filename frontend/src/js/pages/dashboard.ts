@@ -47,7 +47,7 @@ interface DashboardSummary {
 }
 
 export async function renderDashboard(target: HTMLElement): Promise<void> {
-  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading live system data</span></div>';
+  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading your overview</span></div>';
 
   try {
     const data = await apiRequest<DashboardSummary>("/api/dashboard/summary");
@@ -59,7 +59,7 @@ export async function renderDashboard(target: HTMLElement): Promise<void> {
     const message = error instanceof Error ? error.message : "Dashboard data could not be loaded.";
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">SYSTEM OVERVIEW</span><h1>Dashboard</h1></div>
+        <div><span class="eyebrow">OVERVIEW</span><h1>Dashboard</h1></div>
       </div>
       <div class="error-panel"><strong>Unable to load dashboard</strong><p>${escapeHtml(message)}</p><button class="button button-secondary" data-refresh type="button">Try again</button></div>
     `;
@@ -76,7 +76,7 @@ function renderSummary(data: DashboardSummary): string {
   return `
     <div class="page-heading">
       <div>
-        <span class="eyebrow">SYSTEM OVERVIEW</span>
+        <span class="eyebrow">OVERVIEW</span>
         <h1>Dashboard</h1>
         <p class="page-description">A live view of your camera network and investigation activity.</p>
       </div>
