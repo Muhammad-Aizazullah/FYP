@@ -71,7 +71,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
             </div>
             <span class="incident-status incident-status-${escapeHtml(item.status)}">${item.status === "resolved" ? "Solved" : "Open"}</span>
           </article>
-        `).join("") : '<div class="empty-state">${statusFilter === "solved" ? "No solved incidents yet." : statusFilter === "active" ? "No open incidents. All reported incidents have been resolved." : "No incident records are available yet."}</div>'}
+        `).join("") : '`<div class="empty-state">${statusFilter === "solved" ? "No solved incidents yet." : statusFilter === "active" ? "No open incidents. All reported incidents have been resolved." : "No incident records are available yet."}</div>`'}
       </section>
     `;
 
