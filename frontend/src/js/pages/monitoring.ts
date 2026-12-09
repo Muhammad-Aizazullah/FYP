@@ -50,13 +50,17 @@ const managerRoles = new Set(["main_admin", "admin"]);
 const players = new Map<string, HlsPlayer>();
 const tileObservers = new Map<string, ResizeObserver>();
 
+export function disconnectMonitoringObservers(): void {
+  for (const observer of tileObservers.values()) observer.disconnect();
+  tileObservers.clear();
+}
+
 export function disconnectAllPlayers(): void {
   for (const player of players.values()) {
     player.destroy();
   }
   players.clear();
-  for (const observer of tileObservers.values()) observer.disconnect();
-  tileObservers.clear();
+  disconnectMonitoringObservers();
 }
 
 export async function renderMonitoring(
@@ -85,10 +89,10 @@ export async function renderMonitoring(
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
+        <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Watch connected cameras. Recording continues while you visit other pages.</p></div>
         <div class="page-heading-actions"><button class="button button-secondary" data-reset-layout type="button">Reset layout</button><button class="button button-secondary" data-refresh type="button">Refresh</button></div>
       </div>
-      <div class="monitoring-notice">Arrange your camera views, pin important feeds and resize each window to suit your workspace.</div>
+      <div class="monitoring-notice">Cameras record automatically when they are online. Choose View stream to watch a live feed.</div>
       <section class="monitoring-grid">
         ${cameras.length ? [...cameras].sort((a, b) => {
           const ai = cameraOrder.indexOf(a.id);
@@ -112,7 +116,7 @@ export async function renderMonitoring(
                 <div class="monitor-placeholder">
                   <span class="monitor-placeholder-icon">◎</span>
                   <strong>${live?.is_live ? "Stream is running" : "Camera not connected"}</strong>
-                  <span>${live?.is_live ? (live.playlist_ready ? "Ready to view" : "Preparing live feed") : "Connect to start a live session"}</span>
+                  <span>${live?.is_live ? (live.playlist_ready ? "Ready to view" : "Preparing live feed") : "Waiting for camera connection"}</span>
                 </div>
               </div>
               <div class="monitor-card-footer">
@@ -287,7 +291,7 @@ export async function renderMonitoring(
           const liveState = card.querySelector<HTMLElement>(".monitor-live-state");
           if (liveState) {
             liveState.classList.add("is-live");
-            liveState.innerHTML = "<i></i>Live stream active";
+            liveState.innerHTML = "<i></i>Live view ready";
           }
         } catch (error) {
           showCardError(target, cameraId, error);

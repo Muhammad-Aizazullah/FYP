@@ -52,11 +52,11 @@ export async function renderStorage(target: HTMLElement, user: AuthUser): Promis
       </div>
       <section class="panel retention-panel">
         <div class="panel-heading"><div><span class="eyebrow">AUTOMATED CLEANUP</span><h2>Recording retention</h2></div></div>
-        <p>Completed and failed recordings older than the configured retention period are removed by the background retention worker. Active recordings are not deleted by retention cleanup.</p>
-        <div class="storage-headroom-note">Minimum free headroom required to start a recording: <strong>${formatBytes(data.minimum_recording_headroom_bytes)}</strong></div>
+        <p>Completed recordings older than your chosen period are removed automatically. Recordings that are still in progress are kept.</p>
+        <div class="storage-headroom-note">A little free space is kept available so new recordings can start reliably.</div>
         <div class="retention-actions">
-          <span class="retention-note">Cleanup removes expired recording files and their database records.</span>
-          ${canManage ? '<button class="button button-secondary" data-cleanup type="button">Run cleanup now</button>' : ""}
+          <span class="retention-note">Older footage is removed according to your retention setting.</span>
+          ${canManage ? '<button class="button button-secondary" data-cleanup type="button">Remove expired recordings</button>' : ""}
         </div>
         <div class="storage-message" id="storage-message" role="status"></div>
       </section>

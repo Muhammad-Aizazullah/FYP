@@ -57,7 +57,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
             `).join("")}
           </nav>
           <div class="sidebar-bottom">
-            <div class="sidebar-section-label">SYSTEM</div>
+            <div class="sidebar-section-label">ADMINISTRATION</div>
             ${user.role !== "security_operator" ? `<a class="nav-item" data-page="activity-logs" href="#activity-logs"><span class="nav-icon">${icon("activity")}</span><span>Activity logs</span></a><a class="nav-item" data-page="settings" href="#settings"><span class="nav-icon">${icon("settings")}</span><span>Settings</span></a>` : ""}
           </div>
         </div>

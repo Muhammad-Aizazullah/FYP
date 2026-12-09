@@ -33,7 +33,7 @@ import { renderUsers } from "./js/pages/users";
 import { renderSettings } from "./js/pages/settings";
 import { renderProfile } from "./js/pages/profile";
 import { renderStorage } from "./js/pages/storage";
-import { renderMonitoring } from "./js/pages/monitoring";
+import { disconnectMonitoringObservers, renderMonitoring } from "./js/pages/monitoring";
 import {
   renderAcceptInvitation,
   renderForgotPassword,
@@ -80,6 +80,7 @@ function showWorkspace(user: AuthUser): void {
   const renderCurrentPage = (): void => {
     const requestedPage = window.location.hash.replace("#", "") || "overview";
     const selectedPage = pageLabels[requestedPage] ? requestedPage : "overview";
+    if (selectedPage !== "monitoring") disconnectMonitoringObservers();
     root.querySelectorAll<HTMLAnchorElement>(".nav-item[data-page]").forEach((link) => {
       const active = link.dataset.page === selectedPage;
       link.classList.toggle("is-active", active);

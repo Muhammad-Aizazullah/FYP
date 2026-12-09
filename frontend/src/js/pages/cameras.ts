@@ -53,7 +53,7 @@ export async function renderCameras(target: HTMLElement, user: AuthUser): Promis
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">CAMERA NETWORK</span><h1>Cameras</h1><p class="page-description">Manage camera sources, operator access and connection status.</p></div>
+        <div><span class="eyebrow">CAMERA NETWORK</span><h1>Cameras</h1><p class="page-description">Add cameras and manage who can view them. Recording and live viewing start automatically when a camera is online.</p></div>
         ${canManage ? '<button class="button button-primary" data-add-camera type="button">Add camera <span>+</span></button>' : ""}
       </div>
       ${canManage ? renderCameraForm() : ""}
@@ -140,8 +140,8 @@ function renderCameraForm(): string {
       <div class="camera-form-grid">
         <label>Camera name<input name="name" minlength="2" maxlength="150" required placeholder="Inventory entrance" /></label>
         <label>Location<input name="location" maxlength="255" placeholder="Inventory room" /></label>
-        <label>Stream type<select name="stream_type"><option value="rtsp">RTSP</option><option value="rtsps">RTSPS</option><option value="mjpeg">MJPEG</option><option value="http">HTTP</option><option value="https">HTTPS</option></select></label>
-        <label class="camera-url-field">Stream URL<input name="stream_url" required placeholder="rtsp://camera-address/stream" /></label>
+        <label>Connection type<select name="stream_type"><option value="rtsp">RTSP</option><option value="rtsps">RTSPS</option><option value="mjpeg">MJPEG</option><option value="http">HTTP</option><option value="https">HTTPS</option></select></label>
+        <label class="camera-url-field">Camera video address<input name="stream_url" required placeholder="http://camera-address:8080/video" /><small>Paste the video address provided by your camera or camera app.</small></label>
         <label class="camera-description-field">Description<input name="description" maxlength="2000" placeholder="Camera coverage details" /></label>
       </div>
       <div class="camera-form-actions"><span class="camera-form-message" id="camera-form-message" role="alert"></span><button class="button button-secondary" data-cancel-camera type="button">Cancel</button><button class="button button-primary" type="submit">Save camera</button></div>
@@ -202,7 +202,7 @@ function bindCameraManagement(target: HTMLElement, user: AuthUser): void {
             <label>Camera name<input name="name" minlength="2" maxlength="150" required value="${escapeHtml(camera.name)}"></label>
             <label>Location<input name="location" maxlength="255" value="${escapeHtml(camera.location ?? "")}"></label>
             <label>Stream type<select name="stream_type">${["rtsp", "rtsps", "mjpeg", "http", "https"].map((type) => `<option value="${type}" ${camera.stream_type === type ? "selected" : ""}>${type.toUpperCase()}</option>`).join("")}</select></label>
-            <label>Replace stream URL (optional)<input name="stream_url" maxlength="2048" placeholder="Leave blank to keep the saved URL"></label>
+            <label>New camera video address (optional)<input name="stream_url" maxlength="2048" placeholder="Leave blank to keep the current address"></label>
             <label>Description<textarea name="description" maxlength="2000" rows="3">${escapeHtml(camera.description ?? "")}</textarea></label>
             <label class="camera-toggle-label"><input type="checkbox" name="is_active" ${camera.is_active ? "checked" : ""}> Camera enabled</label>
             <p class="camera-dialog-message" role="alert"></p>
