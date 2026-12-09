@@ -6,7 +6,6 @@ interface IncidentItem {
   camera_id: string | null;
   camera_name: string | null;
   status: string;
-  details: Record<string, unknown> | null;
   started_at: string;
   resolved_at: string | null;
 }
@@ -22,29 +21,36 @@ interface CameraOption {
 
 export async function renderIncidents(target: HTMLElement): Promise<void> {
   const cameraFilter = target.dataset.cameraFilter ?? "";
-  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading active incidents</span></div>';
+  const statusFilter = target.dataset.statusFilter ?? "active";
+  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading incidents</span></div>';
 
   try {
     const query = new URLSearchParams();
     if (cameraFilter) query.set("camera_id", cameraFilter);
     const [data, cameras] = await Promise.all([
-      apiRequest<IncidentResponse>(`/api/incidents/active${query.size ? `?${query.toString()}` : ""}`),
+      apiRequest<IncidentResponse>(`/api/incidents${query.size ? `?${query.toString()}` : ""}`),
       apiRequest<CameraOption[]>("/api/cameras")
     ]);
     target.dataset.cameraFilter = cameraFilter;
+    target.dataset.statusFilter = statusFilter;
+    const activeCount = data.items.filter((item) => item.status === "active").length;
+    const solvedCount = data.items.filter((item) => item.status === "resolved").length;
+    const visibleItems = data.items.filter((item) => statusFilter === "all" || item.status === (statusFilter === "solved" ? "resolved" : "active"));
 
     target.innerHTML = `
       <div class="page-heading">
         <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review events reported by EyeSecure and the cameras they affect.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
-      <div class="workspace-notice incident-roadmap-note">More types of camera activity will appear here as they become available.</div>
       <section class="panel incident-list-panel">
         <div class="incident-toolbar">
-          <div><span class="eyebrow">NEEDS ATTENTION</span><h2>Open incidents</h2></div>
-          <span class="panel-meta">${data.items.length} open</span>
+          <div><span class="eyebrow">INCIDENT HISTORY</span><h2>${statusFilter === "solved" ? "Solved incidents" : statusFilter === "all" ? "All incidents" : "Open incidents"}</h2></div>
+          <span class="panel-meta">${visibleItems.length} shown</span>
         </div>
-        <div class="incident-search"><input id="incident-search" type="search" placeholder="Search by camera or event" aria-label="Search incidents" /></div>
+        <div class="incident-controls">
+          <div class="incident-status-tabs" role="group" aria-label="Incident status"><button class="incident-status-tab ${statusFilter === "active" ? "is-active" : ""}" data-status="active" type="button">Open <span>${activeCount}</span></button><button class="incident-status-tab ${statusFilter === "solved" ? "is-active" : ""}" data-status="solved" type="button">Solved <span>${solvedCount}</span></button><button class="incident-status-tab ${statusFilter === "all" ? "is-active" : ""}" data-status="all" type="button">All <span>${data.items.length}</span></button></div>
+          <div class="incident-search"><input id="incident-search" type="search" placeholder="Search by camera or event" aria-label="Search incidents" /></div>
+        </div>
         <form class="incident-filters" id="incident-filters">
           <label>Camera
             <select name="camera_id">
@@ -55,20 +61,23 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
           <button class="button button-primary" type="submit">Apply filter</button>
           <button class="button button-secondary" data-clear-filter type="button">Clear</button>
         </form>
-        ${data.items.length ? data.items.map((item) => `
-          <article class="incident-row" data-incident-search="${escapeHtml(`${item.camera_name ?? ""} ${item.type} ${formatDetails(item.details ?? {})}`.toLowerCase())}">
+        ${visibleItems.length ? visibleItems.map((item) => `
+          <article class="incident-row" data-incident-search="${escapeHtml(`${item.camera_name ?? ""} ${item.type}`.toLowerCase())}">
             <span class="incident-severity">!</span>
             <div class="incident-copy">
               <strong>${escapeHtml(item.camera_name ?? "Camera unavailable")}</strong>
               <span>${escapeHtml(formatType(item.type))} · Reported ${formatDateTime(item.started_at)}</span>
-              ${item.details ? `<small>${escapeHtml(formatDetails(item.details))}</small>` : ""}
             </div>
-            <span class="incident-status">Active</span>
+            <span class="incident-status incident-status-${escapeHtml(item.status)}">${item.status === "resolved" ? "Solved" : "Open"}</span>
           </article>
-        `).join("") : '<div class="empty-state">No incident records are available. This register displays events reported by EyeSecure; it does not generate detections itself.</div>'}
+        `).join("") : `<div class="empty-state">${statusFilter === "solved" ? "No solved incidents yet." : statusFilter === "active" ? "No open incidents." : "No incident records are available yet."}</div>`}
       </section>
     `;
 
+    target.querySelectorAll<HTMLButtonElement>("[data-status]").forEach((button) => button.addEventListener("click", () => {
+      target.dataset.statusFilter = button.dataset.status ?? "active";
+      void renderIncidents(target);
+    }));
     target.querySelector<HTMLInputElement>("#incident-search")?.addEventListener("input", (event) => {
       const term = (event.currentTarget as HTMLInputElement).value.trim().toLowerCase();
       target.querySelectorAll<HTMLElement>("[data-incident-search]").forEach((row) => {
@@ -96,12 +105,6 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
       void renderIncidents(target);
     });
   }
-}
-
-function formatDetails(details: Record<string, unknown>): string {
-  return Object.entries(details)
-    .map(([key, value]) => `${formatType(key)}: ${typeof value === "object" && value !== null ? JSON.stringify(value) : String(value)}`)
-    .join(" · ");
 }
 
 function formatType(value: string): string {

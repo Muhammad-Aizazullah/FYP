@@ -8,6 +8,7 @@ from app.dependencies.auth import get_current_user
 from app.models.system_setting import SystemSetting
 from app.models.user import User
 from app.schemas.system_settings import StoragePolicyUpdate
+from app.services.storage_service import get_storage_status
 from app.services.system_settings_service import STORAGE_POLICY_KEY, get_storage_policy
 
 router = APIRouter(prefix="/api/system", tags=["System Settings"])
@@ -27,6 +28,7 @@ def get_system_settings(
 
     settings = get_settings()
     storage_policy = get_storage_policy(db)
+    storage_status = get_storage_status(db)
 
     return {
         "app_name": settings.app_name,
@@ -36,7 +38,7 @@ def get_system_settings(
             "secure_cookie": settings.session_cookie_secure,
             "same_site": settings.session_cookie_samesite,
         },
-        "storage": storage_policy,
+        "storage": {**storage_policy, "physical_free_bytes": storage_status["physical_free_bytes"]},
         "permissions": {
             "can_edit_storage_policy": current_user.role == "main_admin",
         },
@@ -68,6 +70,17 @@ def update_storage_policy(
         )
 
     values = payload.model_dump()
+    storage_status = get_storage_status(db)
+    requested_bytes = (values["maximum_gb"] + values["reserve_gb"]) * 1024**3
+    if requested_bytes > storage_status["physical_free_bytes"]:
+        available_gb = storage_status["physical_free_bytes"] / 1024**3
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "Maximum recording space and kept-free space must not exceed "
+                f"the {available_gb:.2f} GB currently available on this drive."
+            ),
+        )
     setting = db.get(SystemSetting, STORAGE_POLICY_KEY)
 
     if setting is None:

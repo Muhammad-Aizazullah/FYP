@@ -117,3 +117,17 @@ def get_active_incidents(
 
     query = query.order_by(Incident.started_at.desc())
     return list(db.scalars(query).all())
+
+
+def get_incidents(
+    db: Session,
+    status: str | None = None,
+    camera_id: UUID | None = None,
+) -> list[Incident]:
+    query = select(Incident)
+    if status is not None:
+        query = query.where(Incident.status == status)
+    if camera_id is not None:
+        query = query.where(Incident.camera_id == camera_id)
+    query = query.order_by(Incident.started_at.desc())
+    return list(db.scalars(query).all())

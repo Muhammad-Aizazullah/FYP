@@ -14,6 +14,12 @@ interface CameraHealth {
   status: string;
 }
 
+interface StorageStatus {
+  can_record: boolean;
+  available_bytes: number;
+  physical_free_bytes: number;
+}
+
 interface LiveStatus {
   camera_id: string;
   is_live: boolean;
@@ -84,9 +90,10 @@ export async function renderMonitoring(
   target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Connecting to camera network</span></div>';
 
   try {
-    const [cameras, healthResponse] = await Promise.all([
+    const [cameras, healthResponse, storage] = await Promise.all([
       apiRequest<CameraItem[]>("/api/cameras"),
-      apiRequest<{ items: CameraHealth[] }>("/api/cameras/health")
+      apiRequest<{ items: CameraHealth[] }>("/api/cameras/health"),
+      apiRequest<StorageStatus>("/api/storage/status")
     ]);
     const health = new Map(healthResponse.items.map((item) => [item.camera_id, item]));
     const statuses = await Promise.all(
@@ -106,6 +113,7 @@ export async function renderMonitoring(
         <div class="page-heading-actions"><button class="button button-secondary" data-reset-layout type="button">Reset layout</button><button class="button button-secondary" data-refresh type="button">Refresh</button></div>
       </div>
       <div class="monitoring-notice">Cameras record automatically when they are online. Choose View stream to watch a live feed.</div>
+      ${storage.can_record ? "" : '<div class="storage-full-warning" data-storage-warning role="alert"><strong>Recording paused because storage space is full.</strong><span>Free up space by removing recordings you no longer need, then refresh this page.</span></div>'}
       <section class="monitoring-grid">
         ${cameras.length ? [...cameras].sort((a, b) => {
           const ai = cameraOrder.indexOf(a.id);
@@ -527,6 +535,13 @@ function startLiveStatusPolling(target: HTMLElement, cameras: CameraItem[]): voi
     requestInProgress = true;
 
     try {
+      const storage = await apiRequest<StorageStatus>("/api/storage/status");
+      const warning = target.querySelector<HTMLElement>("[data-storage-warning]");
+      if (!storage.can_record && !warning) {
+        target.querySelector(".monitoring-notice")?.insertAdjacentHTML("afterend", '<div class="storage-full-warning" data-storage-warning role="alert"><strong>Recording paused because storage space is full.</strong><span>Free up space by removing recordings you no longer need, then refresh this page.</span></div>');
+      } else if (storage.can_record) {
+        warning?.remove();
+      }
       await Promise.all(cameras.map(async (camera) => {
         const status = await apiRequest<LiveStatus>(
           `/api/cameras/${encodeURIComponent(camera.id)}/live/status`

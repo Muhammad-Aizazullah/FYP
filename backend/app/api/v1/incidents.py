@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
@@ -8,7 +8,7 @@ from app.core.permissions import ADMIN, MAIN_ADMIN
 from app.db.session import get_db
 from app.models.user import User
 from app.services.camera_service import user_can_access_camera
-from app.services.incident_service import get_active_incidents
+from app.services.incident_service import get_active_incidents, get_incidents
 
 router = APIRouter(prefix="/api/incidents", tags=["Incidents"])
 
@@ -24,6 +24,32 @@ def serialize_incident(incident):
         "started_at": incident.started_at,
         "resolved_at": incident.resolved_at,
     }
+
+
+
+
+@router.get("")
+def list_incidents(
+    status: str | None = Query(default=None, pattern="^(active|resolved)$"),
+    camera_id: UUID | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if current_user.role not in {MAIN_ADMIN, ADMIN} and camera_id:
+        if not user_can_access_camera(db, current_user, camera_id):
+            raise HTTPException(
+                status_code=403,
+                detail="You do not have permission to view incidents for this camera.",
+            )
+
+    incidents = get_incidents(db, status=status, camera_id=camera_id)
+    if current_user.role not in {MAIN_ADMIN, ADMIN}:
+        incidents = [
+            incident for incident in incidents
+            if incident.camera_id
+            and user_can_access_camera(db, current_user, incident.camera_id)
+        ]
+    return {"items": [serialize_incident(incident) for incident in incidents]}
 
 
 @router.get("/active")

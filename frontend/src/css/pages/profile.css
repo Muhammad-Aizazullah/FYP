@@ -96,3 +96,10 @@
 .profile-form-footer { display: flex; grid-column: 1 / -1; align-items: center; justify-content: space-between; gap: 12px; }
 .profile-form-footer .auth-message { margin: 0; }
 @media (max-width: 760px) { .profile-overview-grid { grid-template-columns: 1fr; } .profile-password-grid { grid-template-columns: 1fr; } .profile-form-footer { align-items: flex-start; flex-direction: column; } }
+
+.profile-password-guidance[hidden] { display: none; }
+.password-requirements { display: grid; gap: 8px; margin: 7px 0 0; padding: 0; list-style: none; }
+.password-requirements li { display: flex; min-width: 0; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.password-requirements li span { display: inline-flex; width: 15px; height: 15px; flex: 0 0 15px; align-items: center; justify-content: center; margin: 0; font-size: 12px; }
+.password-requirements li.is-met { color: var(--muted-strong); }
+.password-requirements li.is-met span { color: var(--text); }

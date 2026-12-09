@@ -48,9 +48,24 @@ if (!app) {
 }
 
 const root: HTMLDivElement = app;
+let workspaceActive = false;
+root.addEventListener("error", (event) => {
+  const image = event.target;
+  if (!(image instanceof HTMLImageElement) || image.dataset.brandLogo === undefined) return;
+  image.hidden = true;
+  const fallback = image.nextElementSibling;
+  if (fallback instanceof HTMLElement) fallback.hidden = false;
+}, true);
+window.addEventListener("eyesecure:session-expired", () => {
+  if (!workspaceActive) return;
+  workspaceActive = false;
+  disconnectMonitoringObservers();
+  showLogin();
+});
 installPasswordToggles(root);
 
 function showWorkspace(user: AuthUser): void {
+  workspaceActive = true;
   const page = renderApplicationShell(root, user, async () => {
     try {
       await signOut();
@@ -132,6 +147,7 @@ function showWorkspace(user: AuthUser): void {
 }
 
 function showLogin(): void {
+  workspaceActive = false;
   renderLogin(root, () => {
     window.history.replaceState(null, "", "/");
     void boot();

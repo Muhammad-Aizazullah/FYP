@@ -13,7 +13,7 @@ export function renderLogin(
     <main class="auth-screen">
       <section class="auth-card">
         <a class="brand auth-brand" href="/">
-          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <img class="brand-logo" data-brand-logo src="/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
           <span class="brand-name">EyeSecure</span>
         </a>
         <div class="auth-heading">
@@ -72,7 +72,7 @@ export function renderForgotPassword(root: HTMLElement): void {
     <main class="auth-screen auth-screen-single">
       <section class="auth-card">
         <a class="brand auth-brand" href="/">
-          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <img class="brand-logo" data-brand-logo src="/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
           <span class="brand-name">EyeSecure</span>
         </a>
         <div class="auth-heading">
@@ -119,7 +119,7 @@ export function renderResetPassword(root: HTMLElement, token: string): void {
     <main class="auth-screen auth-screen-single">
       <section class="auth-card">
         <a class="brand auth-brand" href="/">
-          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <img class="brand-logo" data-brand-logo src="/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
           <span class="brand-name">EyeSecure</span>
         </a>
         <div class="auth-heading">
@@ -177,7 +177,7 @@ export function renderAcceptInvitation(root: HTMLElement, token: string): void {
     <main class="auth-screen auth-screen-single">
       <section class="auth-card">
         <a class="brand auth-brand" href="/">
-          <span class="brand-mark"><span></span><span></span><span></span></span>
+          <img class="brand-logo" data-brand-logo src="/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
           <span class="brand-name">EyeSecure</span>
         </a>
         <div class="auth-heading">

@@ -1,4 +1,4 @@
-body { font-size: 14px; line-height: 1.55; }
+body { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; font-size: 14px; line-height: 1.55; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: 0.58; }
 h1, h2, h3, p { margin-top: 0; }
@@ -35,3 +35,29 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 :root[data-theme="light"] .monitor-card, :root[data-theme="light"] .camera-card, :root[data-theme="light"] .panel, :root[data-theme="light"] .metric-card { background: var(--surface); border-color: var(--border-soft); }
 :root[data-theme="light"] .monitor-size-control, :root[data-theme="light"] .camera-card-bottom, :root[data-theme="light"] .camera-management-actions { border-color: var(--border-soft); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
+
+.brand-logo { display: block; width: 42px; height: 42px; flex: 0 0 42px; object-fit: contain; }
+.brand { gap: 7px; }
+.brand-name { font-size: 18px; letter-spacing: -0.65px; }
+:root[data-theme="light"] .profile-menu-button .profile-avatar { color: #FFFFFF; background: #111111; }
+.brand-mark[hidden], .brand-logo[hidden] { display: none; }
+.app-footer { line-height: 1.5; }
+
+.metric-icon, .metric-icon-teal, .metric-icon-blue, .metric-icon-amber, .metric-icon-slate,
+.activity-symbol, .recording-symbol, .incident-symbol, .incident-severity {
+  color: var(--muted-strong);
+  background: var(--surface-raised);
+}
+.monitor-placeholder { color: var(--muted); background: #0A0A0A; }
+.monitor-placeholder strong { color: #E5E5E5; }
+.monitor-video-wrap, .monitor-video { background: #0A0A0A; }
+.monitor-pin-button.is-pinned { border-color: var(--border); color: var(--text); background: var(--surface-hover); }
+
+.eyebrow { display: none; }
+.app-toast-region { position: fixed; z-index: 100; right: 22px; bottom: 22px; display: grid; width: min(360px, calc(100vw - 28px)); gap: 9px; pointer-events: none; }
+.app-toast { padding: 13px 15px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: var(--surface); box-shadow: var(--shadow); font-size: 12px; line-height: 1.55; opacity: 1; transform: translateY(0); transition: opacity 180ms ease, transform 180ms ease; }
+.app-toast-success { border-color: var(--muted-strong); }
+.app-toast-error { border-color: var(--muted); }
+.app-toast.is-leaving { opacity: 0; transform: translateY(6px); }
+@media (max-width: 560px) { .app-toast-region { right: 14px; bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) { .app-toast { transition: none; } }

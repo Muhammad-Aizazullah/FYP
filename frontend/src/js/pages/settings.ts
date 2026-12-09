@@ -1,9 +1,11 @@
 import { apiRequest } from "../core/api";
+import { showToast } from "../core/toast";
 
 interface SystemSettings {
   storage: {
     maximum_gb: number;
     reserve_gb: number;
+    physical_free_bytes: number;
     retention_days: number;
   };
   permissions: {
@@ -47,7 +49,7 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
       <section class="panel settings-card settings-policy-card">
         <div class="panel-heading"><div><h2>Recording storage</h2></div><span class="settings-state ${canEdit ? "settings-good" : "settings-warning"}">${canEdit ? "Can edit" : "View only"}</span></div>
         <form class="settings-policy-form" data-storage-policy>
-          <label class="settings-field"><span>Maximum recording space</span><div class="storage-unit-control"><input name="maximum_value" type="number" min="0.01" max="10485760" step="0.01" required value="${gbToUnit(data.storage.maximum_gb, "GB")}" ${canEdit ? "" : "disabled"}><select name="maximum_unit" aria-label="Maximum storage unit" ${canEdit ? "" : "disabled"}><option>MB</option><option selected>GB</option><option>TB</option></select></div><small>Space available for saved recordings.</small></label>
+          <label class="settings-field"><span>Maximum recording space</span><div class="storage-unit-control"><input name="maximum_value" type="number" min="0.01" max="10485760" step="0.01" required value="${gbToUnit(data.storage.maximum_gb, "GB")}" ${canEdit ? "" : "disabled"}><select name="maximum_unit" aria-label="Maximum storage unit" ${canEdit ? "" : "disabled"}><option>MB</option><option selected>GB</option><option>TB</option></select></div><small>Available on this drive: <strong>${formatBytes(data.storage.physical_free_bytes)}</strong>.</small></label>
           <label class="settings-field"><span>Keep free space</span><div class="storage-unit-control"><input name="reserve_value" type="number" min="0" max="10485760" step="0.01" required value="${gbToUnit(data.storage.reserve_gb, "GB")}" ${canEdit ? "" : "disabled"}><select name="reserve_unit" aria-label="Reserved storage unit" ${canEdit ? "" : "disabled"}><option>MB</option><option selected>GB</option><option>TB</option></select></div><small>Space kept free on the recording drive.</small></label>
           <label class="settings-field"><span>Keep recordings for</span><div class="storage-unit-control"><input name="retention_days" type="number" min="1" max="14" step="1" required value="${data.storage.retention_days}" ${canEdit ? "" : "disabled"}><span class="unit-suffix">Days</span></div><small>Recordings older than this are removed automatically.</small></label>
           <div class="settings-form-footer">
@@ -106,6 +108,13 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
         }
         return;
       }
+      if ((payload.maximum_gb + payload.reserve_gb) * 1024 ** 3 > data.storage.physical_free_bytes) {
+        if (feedback) {
+          feedback.textContent = `Maximum recording space and kept-free space must fit within the ${formatBytes(data.storage.physical_free_bytes)} currently available on this drive.`;
+          feedback.className = "settings-feedback message-error";
+        }
+        return;
+      }
 
       if (submit) {
         submit.disabled = true;
@@ -118,11 +127,13 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
           method: "PUT",
           body: JSON.stringify(payload)
         });
+        showToast("Recording settings saved.", "success");
         if (feedback) {
           feedback.textContent = "Your recording settings have been saved.";
           feedback.className = "settings-feedback message-success";
         }
       } catch (error) {
+        showToast(error instanceof Error ? error.message : "Settings could not be saved.", "error");
         if (feedback) {
           feedback.textContent = error instanceof Error ? error.message : "Settings could not be saved. Please try again.";
           feedback.className = "settings-feedback message-error";
@@ -146,4 +157,11 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
+}
+
+function formatBytes(value: number): string {
+  if (value <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+  return `${(value / 1024 ** index).toFixed(index > 1 ? 1 : 0)} ${units[index]}`;
 }

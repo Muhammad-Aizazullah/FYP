@@ -1,7 +1,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 7px;
   color: var(--text);
   text-decoration: none;
 }
