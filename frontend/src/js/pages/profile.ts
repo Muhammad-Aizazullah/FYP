@@ -1,4 +1,5 @@
 import { apiRequest } from "../core/api";
+import { showToast } from "../core/toast";
 import type { AuthUser, AuthMessage } from "../core/auth";
 
 const passwordRules = [
@@ -108,10 +109,13 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
       });
       message.textContent = result.message;
       message.classList.add("message-success");
+      showToast("Password changed successfully.", "success");
       form.reset();
+      target.querySelector<HTMLElement>("#password-requirements")?.setAttribute("hidden", "");
       updatePasswordRules();
     } catch (error) {
       message.textContent = error instanceof Error ? error.message : "Your password could not be changed. Please try again.";
+      showToast(message.textContent, "error");
       message.classList.add("message-error");
     } finally {
       submit.disabled = false;
