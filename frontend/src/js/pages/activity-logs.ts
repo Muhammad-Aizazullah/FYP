@@ -126,6 +126,7 @@ function formatAction(value: string): string {
     CREATE: "added",
     UPDATE: "updated",
     DELETE: "removed",
+    READ_ALL: "marked as read",
     LOGIN: "signed in",
     LOGOUT: "signed out",
     INVITE: "invited",

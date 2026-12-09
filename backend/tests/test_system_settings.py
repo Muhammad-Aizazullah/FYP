@@ -100,3 +100,24 @@ def test_saved_storage_policy_is_used_by_storage_status(test_environment):
     assert response.json()["maximum_bytes"] == 12 * 1024**3
     assert response.json()["reserve_bytes"] == 2 * 1024**3
     assert response.json()["retention_days"] == 7
+
+
+
+def test_storage_policy_preserves_fractional_gigabytes(test_environment):
+    client = test_environment["client"]
+    token = login(client, "mainadmin@example.com")
+
+    response = client.put(
+        "/api/system/settings/storage-policy",
+        headers={"X-CSRF-Token": token},
+        json={"maximum_gb": 0.5, "reserve_gb": 0.125, "retention_days": 7},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["storage"]["maximum_gb"] == 0.5
+    assert response.json()["storage"]["reserve_gb"] == 0.125
+
+    status = client.get("/api/storage/status")
+    assert status.status_code == 200
+    assert status.json()["maximum_bytes"] == 512 * 1024**2
+    assert status.json()["reserve_bytes"] == 128 * 1024**2
