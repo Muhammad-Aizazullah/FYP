@@ -49,3 +49,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 .monitor-placeholder strong { color: #E5E5E5; }
 .monitor-video-wrap, .monitor-video { background: #0A0A0A; }
 .monitor-pin-button.is-pinned { border-color: var(--border); color: var(--text); background: var(--surface-hover); }
+
+.eyebrow { display: none; }
+.app-toast-region { position: fixed; z-index: 100; right: 22px; bottom: 22px; display: grid; width: min(360px, calc(100vw - 28px)); gap: 9px; pointer-events: none; }
+.app-toast { padding: 13px 15px; border: 1px solid var(--border); border-radius: 6px; color: var(--text); background: var(--surface); box-shadow: var(--shadow); font-size: 12px; line-height: 1.55; opacity: 1; transform: translateY(0); transition: opacity 180ms ease, transform 180ms ease; }
+.app-toast-success { border-color: var(--muted-strong); }
+.app-toast-error { border-color: var(--muted); }
+.app-toast.is-leaving { opacity: 0; transform: translateY(6px); }
+@media (max-width: 560px) { .app-toast-region { right: 14px; bottom: 14px; } }
+@media (prefers-reduced-motion: reduce) { .app-toast { transition: none; } }
