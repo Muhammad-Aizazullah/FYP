@@ -309,3 +309,7 @@
     padding: 10px;
   }
 }
+
+.recording-preview video { display:block; width:100%; max-height:65vh; background:#05090e; }
+.recording-playback-error { margin:10px 0 0; color:var(--red); font-size:11px; line-height:1.5; }
+.preview-heading > div { display:flex; align-items:center; gap:12px; }

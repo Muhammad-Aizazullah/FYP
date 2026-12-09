@@ -194,9 +194,15 @@ export async function renderRecordings(target: HTMLElement, user: AuthUser): Pro
         if (!id || !preview) return;
         preview.hidden = false;
         preview.innerHTML = `
-          <div class="preview-heading"><strong>Recording preview</strong><button class="text-button" data-close-preview type="button">Close</button></div>
-          <video controls preload="metadata" src="/api/recordings/${encodeURIComponent(id)}/playback"></video>
+          <div class="preview-heading"><strong>Recording preview</strong><div><a class="text-button" href="/api/recordings/${encodeURIComponent(id)}/download">Download</a><button class="text-button" data-close-preview type="button">Close</button></div></div>
+          <video controls playsinline preload="metadata" src="/api/recordings/${encodeURIComponent(id)}/playback"></video>
+          <p class="recording-playback-error" hidden>This video could not be played here. Try downloading the recording.</p>
         `;
+        const previewVideo = preview.querySelector<HTMLVideoElement>("video");
+        const playbackError = preview.querySelector<HTMLElement>(".recording-playback-error");
+        previewVideo?.addEventListener("error", () => {
+          if (playbackError) playbackError.hidden = false;
+        });
         preview.querySelector<HTMLButtonElement>("[data-close-preview]")?.addEventListener("click", () => {
           preview.querySelector("video")?.pause();
           preview.hidden = true;

@@ -29,6 +29,10 @@ def test_build_recording_command_uses_rtsp_tcp(monkeypatch, tmp_path):
 
     assert command[0] == "ffmpeg-test"
     assert command[command.index("-rtsp_transport") + 1] == "tcp"
+    assert command[command.index("-c:v") + 1] == "libx264"
+    assert command[command.index("-pix_fmt") + 1] == "yuv420p"
+    assert command[command.index("-c:a") + 1] == "aac"
+    assert command[command.index("-movflags") + 1] == "+faststart"
     assert command[-1] == str(output)
     assert "shell" not in command
 
