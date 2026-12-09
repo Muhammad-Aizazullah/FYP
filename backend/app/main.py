@@ -180,6 +180,12 @@ if (FRONTEND_DIST / "assets").is_dir():
         name="frontend-assets",
     )
 
+app.mount(
+    "/images",
+    StaticFiles(directory=FRONTEND_DIST / "images", check_dir=False),
+    name="brand-images",
+)
+
 app.include_router(auth_router)
 app.include_router(audit_router)
 app.include_router(users_router)
