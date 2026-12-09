@@ -20,7 +20,27 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
         <div class="profile-detail-row"><span>Full name</span><strong>${escapeHtml(user.full_name)}</strong></div>
         <div class="profile-detail-row"><span>Email address</span><strong>${escapeHtml(user.email)}</strong></div>
         <div class="profile-detail-row"><span>Assigned role</span><strong>${escapeHtml(formatRole(user.role))}</strong></div>
-        <div class="profile-detail-row profile-id-row"><span>Account ID</span><div><code>${escapeHtml(user.id)}</code><button class="text-button" id="copy-account-id" type="button">Copy</button></div></div>
+import type { AuthUser, AuthMessage } from "../core/auth";
+
+export function renderProfile(target: HTMLElement, user: AuthUser): void {
+  const initials = user.full_name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase();
+  target.innerHTML = `
+    <div class="page-heading">
+      <div><span class="eyebrow">ACCOUNT CENTRE</span><h1>My profile</h1><p class="page-description">Review your account information and manage sign-in security.</p></div>
+    </div>
+    <div class="profile-overview-grid">
+      <section class="panel profile-hero-card">
+        <div class="profile-identity">
+          <div class="profile-avatar profile-avatar-large">${escapeHtml(initials || "U")}</div>
+          <div><span class="eyebrow">SIGNED-IN ACCOUNT</span><h2>${escapeHtml(user.full_name)}</h2><span class="profile-role">${escapeHtml(formatRole(user.role))}</span></div>
+        </div>
+        <div class="profile-account-note"><span class="profile-status-dot"></span><span>Authenticated account</span></div>
+      </section>
+      <section class="panel profile-details-card">
+        <div class="panel-heading"><div><span class="eyebrow">PERSONAL INFORMATION</span><h2>Account details</h2></div></div>
+        <div class="profile-detail-row"><span>Full name</span><strong>${escapeHtml(user.full_name)}</strong></div>
+        <div class="profile-detail-row"><span>Email address</span><strong>${escapeHtml(user.email)}</strong></div>
+        <div class="profile-detail-row"><span>Assigned role</span><strong>${escapeHtml(formatRole(user.role))}</strong></div>
       </section>
     </div>
     <section class="panel profile-security-card">
@@ -35,17 +55,6 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
     </section>
     <div class="workspace-notice">Profile editing for name and email is not enabled yet. These fields are read-only until a validated account-update workflow is added.</div>
   `;
-
-  target.querySelector<HTMLButtonElement>("#copy-account-id")?.addEventListener("click", async () => {
-    const button = target.querySelector<HTMLButtonElement>("#copy-account-id");
-    if (!button) return;
-    try {
-      await navigator.clipboard.writeText(user.id);
-      button.textContent = "Copied";
-    } catch {
-      button.textContent = "Copy unavailable";
-    }
-  });
 
   target.querySelector<HTMLFormElement>("#change-password-form")?.addEventListener("submit", async (event) => {
     event.preventDefault();

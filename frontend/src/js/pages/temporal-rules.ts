@@ -4,7 +4,7 @@ export function renderTemporalRules(target: HTMLElement): void {
   const drafts: RuleDraft[] = [];
   let nextId = 1;
   target.innerHTML = `
-    <div class="page-heading"><div><span class="eyebrow">AUTOMATION LOGIC</span><h1>Temporal rules</h1><p class="page-description">Define when camera events should become incidents or alerts.</p></div><span class="preview-status">DESIGN PREVIEW · NOT SAVED</span></div>
+    <div class="page-heading"><div><span class="eyebrow">CAMERA AUTOMATION</span><h1>Temporal rules</h1><p class="page-description">Choose when camera activity should create an alert or incident.</p></div></div>
     <div class="rules-layout">
       <section class="panel rule-builder"><div class="section-heading"><div><span class="eyebrow">RULE CONFIGURATION</span><h2>Create a rule</h2></div></div>
         <form id="rule-draft-form" class="rule-form">
@@ -13,20 +13,20 @@ export function renderTemporalRules(target: HTMLElement): void {
           <label>Camera scope<select name="camera"><option value="all">All accessible cameras</option><option value="inventory">Inventory room camera</option><option value="entrance">Main entrance camera</option></select></label>
           <div class="rule-time-grid"><label>Start time<input name="start" type="time" value="20:00" required /></label><label>End time<input name="end" type="time" value="06:00" required /></label></div>
           <label>Then perform<select name="action"><option value="create_incident">Create an incident</option><option value="notify">Send dashboard notification</option><option value="buzzer">Trigger buzzer alert</option></select></label>
-          <p class="field-hint">These controls demonstrate the planned builder. Drafts are temporary and are not sent to a backend.</p><button class="button button-primary" type="submit">Add draft rule</button>
+          <p class="field-hint">Set the conditions and response for the activity you want to monitor.</p><button class="button button-primary" type="submit">Add rule</button>
         </form>
       </section>
-      <section class="panel rule-list-panel"><div class="section-heading"><div><span class="eyebrow">RULE LIBRARY</span><h2>Draft rules</h2></div><span class="panel-meta" id="rule-draft-count">0 drafts</span></div><div id="rule-draft-list" class="rule-draft-list"><div class="empty-state">No draft rules yet.</div></div></section>
+      <section class="panel rule-list-panel"><div class="section-heading"><div><span class="eyebrow">RULE LIBRARY</span><h2>Rules</h2></div><span class="panel-meta" id="rule-draft-count">0 rules</span></div><div id="rule-draft-list" class="rule-draft-list"><div class="empty-state">No rules have been added yet.</div></div></section>
     </div>
-    <div class="workspace-notice">Backend integration starts after 25 December 2026: rule validation, scheduling, event evaluation, deduplication and incident creation.</div>
+    <div class="workspace-notice">Rule management is not available yet.</div>
   `;
   const form = target.querySelector<HTMLFormElement>("#rule-draft-form");
   const list = target.querySelector<HTMLElement>("#rule-draft-list");
   const count = target.querySelector<HTMLElement>("#rule-draft-count");
   const renderDrafts = (): void => {
-    if (count) count.textContent = `${drafts.length} drafts`;
+    if (count) count.textContent = `${drafts.length} rules`;
     if (!list) return;
-    list.innerHTML = drafts.length ? drafts.map((rule) => `<article class="rule-draft-row"><div class="rule-draft-copy"><strong>${escapeHtml(rule.name)}</strong><span>${escapeHtml(label(rule.event))} · ${escapeHtml(label(rule.camera))}</span><small>${escapeHtml(rule.start)} to ${escapeHtml(rule.end)} · ${escapeHtml(label(rule.action))}</small></div><button class="text-button" type="button" data-remove-rule="${rule.id}">Remove</button></article>`).join("") : '<div class="empty-state">No draft rules yet.</div>';
+    list.innerHTML = drafts.length ? drafts.map((rule) => `<article class="rule-draft-row"><div class="rule-draft-copy"><strong>${escapeHtml(rule.name)}</strong><span>${escapeHtml(label(rule.event))} · ${escapeHtml(label(rule.camera))}</span><small>${escapeHtml(rule.start)} to ${escapeHtml(rule.end)} · ${escapeHtml(label(rule.action))}</small></div><button class="text-button" type="button" data-remove-rule="${rule.id}">Remove</button></article>`).join("") : '<div class="empty-state">No rules have been added yet.</div>';
     list.querySelectorAll<HTMLButtonElement>("[data-remove-rule]").forEach((button) => button.addEventListener("click", () => {
       const index = drafts.findIndex((item) => item.id === Number(button.dataset.removeRule));
       if (index >= 0) drafts.splice(index, 1);

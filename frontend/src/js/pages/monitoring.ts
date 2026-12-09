@@ -88,7 +88,7 @@ export async function renderMonitoring(
         <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
         <div class="page-heading-actions"><button class="button button-secondary" data-reset-layout type="button">Reset layout</button><button class="button button-secondary" data-refresh type="button">Refresh</button></div>
       </div>
-      <div class="monitoring-notice">Live streams use temporary HLS segments and stop automatically after viewer inactivity. Pin important cameras and adjust each viewing window to suit your workspace.</div>
+      <div class="monitoring-notice">Arrange your camera views, pin important feeds and resize each window to suit your workspace.</div>
       <section class="monitoring-grid">
         ${cameras.length ? [...cameras].sort((a, b) => {
           const ai = cameraOrder.indexOf(a.id);
@@ -271,7 +271,7 @@ export async function renderMonitoring(
           }
           const ready = await waitForPlaylist(cameraId);
           if (!ready) {
-            throw new Error("The camera stream did not become ready. Check the camera connection and FFmpeg.");
+            throw new Error("The camera could not connect. Check that it is online and try again.");
           }
           const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
           const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
@@ -430,7 +430,7 @@ async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Prom
 
   const Hls = await loadHlsLibrary();
   if (!Hls.isSupported()) {
-    throw new Error("This browser cannot play HLS video.");
+    throw new Error("This browser cannot play the live video stream.");
   }
 
   const player = new Hls({
@@ -446,7 +446,7 @@ async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Prom
   player.on(Hls.Events.ERROR, () => {
     const card = document.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
     const placeholder = card?.querySelector<HTMLElement>(".monitor-placeholder");
-    if (placeholder) placeholder.textContent = "The live stream encountered an error.";
+    if (placeholder) placeholder.textContent = "The live video encountered an error.";
   });
   await video.play().catch(() => undefined);
 }
@@ -460,7 +460,7 @@ function showCardError(target: HTMLElement, cameraId: string, error: unknown): v
   const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
   const placeholder = card?.querySelector<HTMLElement>(".monitor-placeholder");
   if (placeholder) {
-    const message = error instanceof Error ? error.message : "Live stream could not be started.";
+    const message = error instanceof Error ? error.message : "The camera could not be connected. Please try again.";
     placeholder.innerHTML = `<strong>Stream unavailable</strong><span>${escapeHtml(message)}</span>`;
     placeholder.removeAttribute("hidden");
   }
@@ -488,12 +488,12 @@ async function loadHlsLibrary(): Promise<HlsConstructor> {
     const script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("The HLS player library could not be loaded."));
+    script.onerror = () => reject(new Error("The video player could not be loaded."));
     document.head.append(script);
   });
 
   if (!window.Hls) {
-    throw new Error("The HLS player library did not initialize.");
+    throw new Error("The video player could not be initialized.");
   }
 
   return window.Hls;
