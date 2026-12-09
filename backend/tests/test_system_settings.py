@@ -1,3 +1,4 @@
+from app.api.v1 import system_settings
 from app.core.config import get_settings
 from app.models.system_setting import SystemSetting
 
@@ -25,9 +26,14 @@ def test_main_admin_can_read_effective_system_settings(test_environment):
     assert response.json()["storage"]["maximum_gb"] == get_settings().max_storage_gb
 
 
-def test_main_admin_can_update_storage_policy(test_environment):
+def test_main_admin_can_update_storage_policy(test_environment, monkeypatch):
     client = test_environment["client"]
     token = login(client, "mainadmin@example.com")
+    monkeypatch.setattr(
+        system_settings,
+        "get_storage_status",
+        lambda _db: {"physical_free_bytes": 100 * 1024**3},
+    )
 
     response = client.put(
         "/api/system/settings/storage-policy",
@@ -83,9 +89,14 @@ def test_operator_cannot_read_system_settings(test_environment):
     assert response.status_code == 403
 
 
-def test_saved_storage_policy_is_used_by_storage_status(test_environment):
+def test_saved_storage_policy_is_used_by_storage_status(test_environment, monkeypatch):
     client = test_environment["client"]
     token = login(client, "mainadmin@example.com")
+    monkeypatch.setattr(
+        system_settings,
+        "get_storage_status",
+        lambda _db: {"physical_free_bytes": 100 * 1024**3},
+    )
 
     update = client.put(
         "/api/system/settings/storage-policy",
