@@ -36,7 +36,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--accent); box-sha
 :root[data-theme="light"] .monitor-size-control, :root[data-theme="light"] .camera-card-bottom, :root[data-theme="light"] .camera-management-actions { border-color: var(--border-soft); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; } }
 
-.brand-logo { display: block; width: 34px; height: 34px; flex: 0 0 34px; object-fit: contain; }
+.brand-logo { display: block; width: 42px; height: 42px; flex: 0 0 42px; object-fit: contain; }
+.brand { gap: 7px; }
+.brand-name { font-size: 18px; letter-spacing: -0.65px; }
+:root[data-theme="light"] .profile-menu-button .profile-avatar { color: #FFFFFF; background: #111111; }
 .brand-mark[hidden], .brand-logo[hidden] { display: none; }
 .app-footer { line-height: 1.5; }
 
