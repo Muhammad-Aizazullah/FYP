@@ -1,4 +1,5 @@
 import { apiRequest } from "../core/api";
+import { showToast } from "../core/toast";
 
 interface SystemSettings {
   storage: {
@@ -126,11 +127,13 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
           method: "PUT",
           body: JSON.stringify(payload)
         });
+        showToast("Recording settings saved.", "success");
         if (feedback) {
           feedback.textContent = "Your recording settings have been saved.";
           feedback.className = "settings-feedback message-success";
         }
       } catch (error) {
+        showToast(error instanceof Error ? error.message : "Settings could not be saved.", "error");
         if (feedback) {
           feedback.textContent = error instanceof Error ? error.message : "Settings could not be saved. Please try again.";
           feedback.className = "settings-feedback message-error";
