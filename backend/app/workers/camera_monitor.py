@@ -204,13 +204,21 @@ class CameraMonitor:
                     try:
                         recording_manager.start(camera)
                     except (OSError, RuntimeError, ValueError) as exc:
-                        logger.warning("Automatic recording could not start for camera %s: %s", camera_id, exc)
+                        logger.warning(
+                            "Automatic recording could not start for camera %s: %s",
+                            camera_id,
+                            exc,
+                        )
 
                 if not live_suppressed and not live_stream_manager.is_live(camera_id):
                     try:
                         live_stream_manager.start(camera)
                     except (OSError, RuntimeError, ValueError) as exc:
-                        logger.warning("Automatic live view could not start for camera %s: %s", camera_id, exc)
+                        logger.warning(
+                            "Automatic live view could not start for camera %s: %s",
+                            camera_id,
+                            exc,
+                        )
 
     def _probe_camera(self, camera_data: tuple) -> tuple[bool, int]:
         _, stream_url, _ = camera_data

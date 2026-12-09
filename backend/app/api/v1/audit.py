@@ -63,7 +63,9 @@ def list_audit_logs(
         words = set(normalized.split())
         action_aliases = []
         if words.intersection({"camera", "cameras"}):
-            if words.intersection({"add", "added", "create", "created", "new", "register", "registered"}):
+            if words.intersection(
+                {"add", "added", "create", "created", "new", "register", "registered"}
+            ):
                 action_aliases.append("cameras.CREATE")
             if words.intersection({"edit", "edited", "update", "updated", "change", "changed"}):
                 action_aliases.append("cameras.UPDATE")
@@ -85,7 +87,10 @@ def list_audit_logs(
             action_aliases.append("auth.LOGIN")
 
         if action_aliases:
-            search_filter = or_(search_filter, *(AuditLog.action == action for action in action_aliases))
+            search_filter = or_(
+                search_filter,
+                *(AuditLog.action == action for action in action_aliases),
+            )
         query = query.where(search_filter)
         count_query = count_query.where(search_filter)
 

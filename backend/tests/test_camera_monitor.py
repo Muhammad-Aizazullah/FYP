@@ -165,9 +165,17 @@ def test_camera_monitor_respects_manual_auto_start_pause(
     camera_id = create_camera(test_environment)
     started = []
     monkeypatch.setattr(camera_monitor_module.recording_manager, "is_recording", lambda _id: False)
-    monkeypatch.setattr(camera_monitor_module.recording_manager, "start", lambda camera: started.append("recording"))
+    monkeypatch.setattr(
+        camera_monitor_module.recording_manager,
+        "start",
+        lambda camera: started.append("recording"),
+    )
     monkeypatch.setattr(camera_monitor_module.live_stream_manager, "is_live", lambda _id: False)
-    monkeypatch.setattr(camera_monitor_module.live_stream_manager, "start", lambda camera: started.append("live"))
+    monkeypatch.setattr(
+        camera_monitor_module.live_stream_manager,
+        "start",
+        lambda camera: started.append("live"),
+    )
 
     monitor = CameraMonitor(
         session_factory=test_environment["session_factory"],
