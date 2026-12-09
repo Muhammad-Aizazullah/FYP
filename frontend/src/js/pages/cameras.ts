@@ -201,7 +201,7 @@ function bindCameraManagement(target: HTMLElement, user: AuthUser): void {
           <form id="edit-camera-form" class="camera-dialog-form">
             <label>Camera name<input name="name" minlength="2" maxlength="150" required value="${escapeHtml(camera.name)}"></label>
             <label>Location<input name="location" maxlength="255" value="${escapeHtml(camera.location ?? "")}"></label>
-            <label>Stream type<select name="stream_type">${["rtsp", "rtsps", "mjpeg", "http", "https"].map((type) => `<option value="${type}" ${camera.stream_type === type ? "selected" : ""}>${type.toUpperCase()}</option>`).join("")}</select></label>
+            <label>Connection type<select name="stream_type">${["rtsp", "rtsps", "mjpeg", "http", "https"].map((type) => `<option value="${type}" ${camera.stream_type === type ? "selected" : ""}>${type.toUpperCase()}</option>`).join("")}</select></label>
             <label>New camera video address (optional)<input name="stream_url" maxlength="2048" placeholder="Leave blank to keep the current address"></label>
             <label>Description<textarea name="description" maxlength="2000" rows="3">${escapeHtml(camera.description ?? "")}</textarea></label>
             <label class="camera-toggle-label"><input type="checkbox" name="is_active" ${camera.is_active ? "checked" : ""}> Camera enabled</label>

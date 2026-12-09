@@ -72,6 +72,8 @@ def list_audit_logs(
         if words.intersection({"recording", "recordings", "video", "videos"}):
             if words.intersection({"remove", "removed", "delete", "deleted"}):
                 action_aliases.append("recordings.DELETE")
+            if words.intersection({"download", "downloaded", "save", "saved"}):
+                action_aliases.append("recordings.DOWNLOAD")
         if words.intersection({"user", "users", "account", "accounts"}):
             if words.intersection({"add", "added", "invite", "invited", "create", "created"}):
                 action_aliases.extend(["users.CREATE", "users.INVITE"])

@@ -129,6 +129,18 @@ def update_camera(
 
     changes = payload.model_dump(exclude_unset=True)
 
+    if changes.get("stream_url") and changes["stream_url"] != camera.stream_url:
+        if live_stream_manager.is_live(camera_id) and not live_stream_manager.stop(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The live view could not be restarted safely. Camera details were not changed.",
+            )
+        if recording_manager.is_recording(camera_id) and not recording_manager.stop(camera_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The recording could not be finalized safely. Camera details were not changed.",
+            )
+
     if changes.get("is_active") is False:
         if live_stream_manager.is_live(camera_id) and not live_stream_manager.stop(camera_id):
             raise HTTPException(

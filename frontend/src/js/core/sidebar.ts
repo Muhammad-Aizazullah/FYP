@@ -122,7 +122,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
     themeButton.setAttribute("aria-label", selected === "dark" ? "Switch to light theme" : "Switch to dark theme");
     themeButton.title = selected === "dark" ? "Light theme" : "Dark theme";
     themeButton.innerHTML = selected === "dark"
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25"/><path d="M12 1.75v2.1M12 20.15v2.1M1.75 12h2.1m16.3 0h2.1M4.76 4.76l1.48 1.48m11.52 11.52 1.48 1.48m0-14.48-1.48 1.48L4.76 19.24"/></svg>'
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2m10-8h-2M4 12H2m17.07 7.07-1.42-1.42M6.35 6.35 4.93 4.93m14.14 0-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>';
     if (themeLabel) themeLabel.textContent = selected === "dark" ? "Dark" : "Light";
   };

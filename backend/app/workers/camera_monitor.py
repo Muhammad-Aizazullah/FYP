@@ -48,6 +48,7 @@ class CameraMonitor:
             if self._thread and self._thread.is_alive():
                 return
             self._stop_event.clear()
+            self._wake_event.clear()
             self._thread = threading.Thread(
                 target=self._run,
                 daemon=True,
