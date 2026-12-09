@@ -115,7 +115,7 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
       updatePasswordRules();
     } catch (error) {
       message.textContent = error instanceof Error ? error.message : "Your password could not be changed. Please try again.";
-      showToast(message.textContent, "error");
+      showToast(error instanceof Error ? error.message : "Your password could not be changed. Please try again.", "error");
       message.classList.add("message-error");
     } finally {
       submit.disabled = false;
