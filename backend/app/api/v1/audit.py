@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from uuid import UUID
 
@@ -47,6 +48,7 @@ def list_audit_logs(
         count_query = count_query.where(role_filter)
 
     if q:
+        normalized = re.sub(r"[^a-z0-9 ]+", " ", q.lower()).strip()
         pattern = f"%{q.strip()}%"
         search_filter = or_(
             AuditLog.actor_name.ilike(pattern),
@@ -57,6 +59,38 @@ def list_audit_logs(
             AuditLog.path.ilike(pattern),
             AuditLog.ip_address.ilike(pattern),
         )
+
+        words = set(normalized.split())
+        action_aliases = []
+        if words.intersection({"camera", "cameras"}):
+            if words.intersection(
+                {"add", "added", "create", "created", "new", "register", "registered"}
+            ):
+                action_aliases.append("cameras.CREATE")
+            if words.intersection({"edit", "edited", "update", "updated", "change", "changed"}):
+                action_aliases.append("cameras.UPDATE")
+            if words.intersection({"remove", "removed", "delete", "deleted"}):
+                action_aliases.append("cameras.DELETE")
+        if words.intersection({"recording", "recordings", "video", "videos"}):
+            if words.intersection({"remove", "removed", "delete", "deleted"}):
+                action_aliases.append("recordings.DELETE")
+            if words.intersection({"download", "downloaded", "save", "saved"}):
+                action_aliases.append("recordings.DOWNLOAD")
+        if words.intersection({"user", "users", "account", "accounts"}):
+            if words.intersection({"add", "added", "invite", "invited", "create", "created"}):
+                action_aliases.extend(["users.CREATE", "users.INVITE"])
+            if words.intersection({"edit", "edited", "update", "updated", "change", "changed"}):
+                action_aliases.append("users.UPDATE")
+            if words.intersection({"remove", "removed", "delete", "deleted"}):
+                action_aliases.append("users.DELETE")
+        if words.intersection({"login", "signin", "sign-in"}):
+            action_aliases.append("auth.LOGIN")
+
+        if action_aliases:
+            search_filter = or_(
+                search_filter,
+                *(AuditLog.action == action for action in action_aliases),
+            )
         query = query.where(search_filter)
         count_query = count_query.where(search_filter)
 

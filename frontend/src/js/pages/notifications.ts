@@ -40,7 +40,7 @@ export async function renderNotifications(target: HTMLElement): Promise<void> {
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">SYSTEM MESSAGES</span><h1>Notifications</h1><p class="page-description">Alerts and updates for your account and assigned cameras.</p></div>
+        <div><span class="eyebrow">UPDATES</span><h1>Notifications</h1><p class="page-description">Alerts and updates for your account and assigned cameras.</p></div>
         <div class="heading-actions"><span class="panel-meta">${unread.unread_count} unread</span><button class="button button-secondary" data-read-all type="button" ${unread.unread_count === 0 ? "disabled" : ""}>Mark all read</button></div>
       </div>
       <section class="panel notification-panel">

@@ -7,6 +7,7 @@ on:
       - "backend/**"
       - "frontend/**"
       - "frontend-*"
+      - "feature/**"
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"
@@ -15,6 +16,7 @@ on:
       - master
       - "backend/**"
       - "frontend-*"
+      - "feature/**"
     paths:
       - "frontend/**"
       - ".github/workflows/frontend-ci.yml"

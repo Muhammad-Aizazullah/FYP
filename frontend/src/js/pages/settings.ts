@@ -17,6 +17,22 @@ interface StoragePolicyUpdate {
   retention_days: number;
 }
 
+type StorageUnit = "MB" | "GB" | "TB";
+
+const unitFactors: Record<StorageUnit, number> = {
+  MB: 1 / 1024,
+  GB: 1,
+  TB: 1024
+};
+
+function gbToUnit(value: number, unit: StorageUnit): number {
+  return Number((value / unitFactors[unit]).toFixed(2));
+}
+
+function unitToGb(value: number, unit: StorageUnit): number {
+  return value * unitFactors[unit];
+}
+
 export async function renderSettings(target: HTMLElement): Promise<void> {
   target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading settings</span></div>';
 
@@ -26,41 +42,66 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">SYSTEM</span><h1>Settings</h1><p class="page-description">Configure the storage capacity and retention policy used by EyeSecure.</p></div>
+        <div><span class="eyebrow">PREFERENCES</span><h1>Settings</h1><p class="page-description">Manage recording space and how long footage is kept.</p></div>
       </div>
       <section class="panel settings-card settings-policy-card">
-        <div class="panel-heading"><div><span class="eyebrow">RECORDING & STORAGE</span><h2>Storage policy</h2></div><span class="settings-state ${canEdit ? "settings-good" : "settings-warning"}">${canEdit ? "Editable" : "View only"}</span></div>
+        <div class="panel-heading"><div><h2>Recording storage</h2></div><span class="settings-state ${canEdit ? "settings-good" : "settings-warning"}">${canEdit ? "Can edit" : "View only"}</span></div>
         <form class="settings-policy-form" data-storage-policy>
-          <label class="settings-field"><span>Recording storage limit (GB)</span><input name="maximum_gb" type="number" min="1" max="10240" step="1" required value="${data.storage.maximum_gb}" ${canEdit ? "" : "disabled"}><small>Maximum space EyeSecure may use for recordings.</small></label>
-          <label class="settings-field"><span>Reserved disk capacity (GB)</span><input name="reserve_gb" type="number" min="0" max="10239" step="1" required value="${data.storage.reserve_gb}" ${canEdit ? "" : "disabled"}><small>Space kept free and excluded from recording capacity.</small></label>
-          <label class="settings-field"><span>Recording retention (days)</span><input name="retention_days" type="number" min="1" max="14" step="1" required value="${data.storage.retention_days}" ${canEdit ? "" : "disabled"}><small>Completed and failed recordings older than this period are cleaned up automatically. Maximum: 14 days.</small></label>
+          <label class="settings-field"><span>Maximum recording space</span><div class="storage-unit-control"><input name="maximum_value" type="number" min="0.01" max="10485760" step="0.01" required value="${gbToUnit(data.storage.maximum_gb, "GB")}" ${canEdit ? "" : "disabled"}><select name="maximum_unit" aria-label="Maximum storage unit" ${canEdit ? "" : "disabled"}><option>MB</option><option selected>GB</option><option>TB</option></select></div><small>Space available for saved recordings.</small></label>
+          <label class="settings-field"><span>Keep free space</span><div class="storage-unit-control"><input name="reserve_value" type="number" min="0" max="10485760" step="0.01" required value="${gbToUnit(data.storage.reserve_gb, "GB")}" ${canEdit ? "" : "disabled"}><select name="reserve_unit" aria-label="Reserved storage unit" ${canEdit ? "" : "disabled"}><option>MB</option><option selected>GB</option><option>TB</option></select></div><small>Space kept free on the recording drive.</small></label>
+          <label class="settings-field"><span>Keep recordings for</span><div class="storage-unit-control"><input name="retention_days" type="number" min="1" max="14" step="1" required value="${data.storage.retention_days}" ${canEdit ? "" : "disabled"}><span class="unit-suffix">Days</span></div><small>Recordings older than this are removed automatically.</small></label>
           <div class="settings-form-footer">
-            <p class="settings-description">${canEdit ? "Changes are saved to the database and applied to storage checks and automatic retention cleanup." : "Only the Main Admin can change system-wide recording and storage policies."}</p>
+            <p class="settings-description">${canEdit ? "Your changes will apply to new recordings and saved footage." : "Only the main administrator can change these settings."}</p>
             <button class="button button-primary" type="submit" ${canEdit ? "" : "disabled"}>Save changes</button>
           </div>
-          <p class="settings-note">Reducing the retention period can permanently remove older recordings during the next automatic cleanup.</p>
+          <p class="settings-note">Reducing how long recordings are kept may remove older footage. Download anything you want to keep before saving.</p>
           <div class="settings-feedback" data-settings-feedback role="status" aria-live="polite"></div>
         </form>
       </section>
     `;
 
     const form = target.querySelector<HTMLFormElement>("[data-storage-policy]");
-    form?.addEventListener("submit", async (event) => {
+    if (!form) return;
+
+    for (const [inputName, unitName] of [["maximum_value", "maximum_unit"], ["reserve_value", "reserve_unit"]] as const) {
+      const input = form.querySelector<HTMLInputElement>(`[name="${inputName}"]`);
+      const unit = form.querySelector<HTMLSelectElement>(`[name="${unitName}"]`);
+      unit?.addEventListener("change", () => {
+        if (!input || !unit) return;
+        const previousUnit = (unit.dataset.previousUnit || "GB") as StorageUnit;
+        const nextUnit = unit.value as StorageUnit;
+        const valueInGb = unitToGb(Number(input.value), previousUnit);
+        input.value = String(gbToUnit(valueInGb, nextUnit));
+        unit.dataset.previousUnit = nextUnit;
+      });
+      if (unit) unit.dataset.previousUnit = "GB";
+    }
+
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!canEdit) return;
 
       const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
       const feedback = form.querySelector<HTMLElement>("[data-settings-feedback]");
       const formData = new FormData(form);
+      const maximumUnit = String(formData.get("maximum_unit")) as StorageUnit;
+      const reserveUnit = String(formData.get("reserve_unit")) as StorageUnit;
       const payload: StoragePolicyUpdate = {
-        maximum_gb: Number(formData.get("maximum_gb")),
-        reserve_gb: Number(formData.get("reserve_gb")),
+        maximum_gb: unitToGb(Number(formData.get("maximum_value")), maximumUnit),
+        reserve_gb: unitToGb(Number(formData.get("reserve_value")), reserveUnit),
         retention_days: Number(formData.get("retention_days"))
       };
 
+      if (!Number.isFinite(payload.maximum_gb) || payload.maximum_gb <= 0 || !Number.isFinite(payload.reserve_gb) || payload.reserve_gb < 0) {
+        if (feedback) {
+          feedback.textContent = "Enter valid storage amounts.";
+          feedback.className = "settings-feedback message-error";
+        }
+        return;
+      }
       if (payload.reserve_gb >= payload.maximum_gb) {
         if (feedback) {
-          feedback.textContent = "Reserved capacity must be lower than the storage limit.";
+          feedback.textContent = "Keep free space below the maximum recording space.";
           feedback.className = "settings-feedback message-error";
         }
         return;
@@ -78,12 +119,12 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
           body: JSON.stringify(payload)
         });
         if (feedback) {
-          feedback.textContent = "Storage policy saved. New values are now active.";
+          feedback.textContent = "Your recording settings have been saved.";
           feedback.className = "settings-feedback message-success";
         }
       } catch (error) {
         if (feedback) {
-          feedback.textContent = error instanceof Error ? error.message : "Settings could not be saved.";
+          feedback.textContent = error instanceof Error ? error.message : "Settings could not be saved. Please try again.";
           feedback.className = "settings-feedback message-error";
         }
       } finally {
@@ -103,12 +144,6 @@ export async function renderSettings(target: HTMLElement): Promise<void> {
 }
 
 function escapeHtml(value: string): string {
-  const entities: Record<string, string> = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  };
+  const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   return value.replace(/[&<>"']/g, (character) => entities[character] ?? character);
 }

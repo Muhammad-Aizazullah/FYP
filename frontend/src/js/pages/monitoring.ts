@@ -48,15 +48,32 @@ declare global {
 
 const managerRoles = new Set(["main_admin", "admin"]);
 const players = new Map<string, HlsPlayer>();
+const attachedCameraIds = new Set<string>();
+const hiddenCameraIds = new Set<string>();
 const tileObservers = new Map<string, ResizeObserver>();
+let statusPollTimer: number | undefined;
+
+export function disconnectMonitoringObservers(): void {
+  if (statusPollTimer !== undefined) {
+    window.clearInterval(statusPollTimer);
+    statusPollTimer = undefined;
+  }
+  for (const observer of tileObservers.values()) observer.disconnect();
+  tileObservers.clear();
+}
 
 export function disconnectAllPlayers(): void {
   for (const player of players.values()) {
     player.destroy();
   }
   players.clear();
-  for (const observer of tileObservers.values()) observer.disconnect();
-  tileObservers.clear();
+  document.querySelectorAll<HTMLVideoElement>(".monitor-video").forEach((video) => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
+  attachedCameraIds.clear();
+  disconnectMonitoringObservers();
 }
 
 export async function renderMonitoring(
@@ -85,10 +102,10 @@ export async function renderMonitoring(
 
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Connect to authorized cameras and view their live streams.</p></div>
+        <div><span class="eyebrow">LIVE VIDEO</span><h1>Live monitoring</h1><p class="page-description">Watch connected cameras. Recording continues while you visit other pages.</p></div>
         <div class="page-heading-actions"><button class="button button-secondary" data-reset-layout type="button">Reset layout</button><button class="button button-secondary" data-refresh type="button">Refresh</button></div>
       </div>
-      <div class="monitoring-notice">Arrange your camera views, pin important feeds and resize each window to suit your workspace.</div>
+      <div class="monitoring-notice">Cameras record automatically when they are online. Choose View stream to watch a live feed.</div>
       <section class="monitoring-grid">
         ${cameras.length ? [...cameras].sort((a, b) => {
           const ai = cameraOrder.indexOf(a.id);
@@ -112,7 +129,7 @@ export async function renderMonitoring(
                 <div class="monitor-placeholder">
                   <span class="monitor-placeholder-icon">◎</span>
                   <strong>${live?.is_live ? "Stream is running" : "Camera not connected"}</strong>
-                  <span>${live?.is_live ? (live.playlist_ready ? "Ready to view" : "Preparing live feed") : "Connect to start a live session"}</span>
+                  <span>${live?.is_live ? (live.playlist_ready ? "Ready to view" : "Preparing live feed") : "Waiting for camera connection"}</span>
                 </div>
               </div>
               <div class="monitor-card-footer">
@@ -263,8 +280,11 @@ export async function renderMonitoring(
         if (!cameraId) return;
         button.disabled = true;
         try {
-          const status = liveStatuses.get(cameraId);
-          if (!status?.is_live) {
+          hiddenCameraIds.delete(cameraId);
+          const status = await apiRequest<LiveStatus>(
+            `/api/cameras/${encodeURIComponent(cameraId)}/live/status`
+          );
+          if (!status.is_live) {
             await apiRequest(`/api/cameras/${encodeURIComponent(cameraId)}/live/start`, {
               method: "POST"
             });
@@ -287,7 +307,7 @@ export async function renderMonitoring(
           const liveState = card.querySelector<HTMLElement>(".monitor-live-state");
           if (liveState) {
             liveState.classList.add("is-live");
-            liveState.innerHTML = "<i></i>Live stream active";
+            liveState.innerHTML = "<i></i>Live view ready";
           }
         } catch (error) {
           showCardError(target, cameraId, error);
@@ -300,6 +320,7 @@ export async function renderMonitoring(
       button.addEventListener("click", () => {
         const cameraId = button.dataset.disconnect;
         if (!cameraId) return;
+        hiddenCameraIds.add(cameraId);
         disconnectPlayer(cameraId);
         const card = target.querySelector<HTMLElement>(`[data-monitor-card="${cameraId}"]`);
         const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
@@ -336,6 +357,36 @@ export async function renderMonitoring(
         }
       });
     });
+
+    await Promise.all(cameras.map(async (camera) => {
+      const status = liveStatuses.get(camera.id);
+      if (!status?.is_live || hiddenCameraIds.has(camera.id)) return;
+      const card = target.querySelector<HTMLElement>(`[data-monitor-card="${camera.id}"]`);
+      const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
+      if (!card || !video) return;
+      try {
+        const ready = status.playlist_ready || await waitForPlaylist(camera.id);
+        if (!ready) return;
+        await attachLivePlayer(camera.id, video);
+        video.hidden = false;
+        card.querySelector<HTMLElement>(".monitor-placeholder")?.setAttribute("hidden", "");
+        const disconnect = card.querySelector<HTMLButtonElement>("[data-disconnect]");
+        if (disconnect) disconnect.hidden = false;
+        const connect = card.querySelector<HTMLButtonElement>("[data-connect]");
+        if (connect) {
+          connect.disabled = false;
+          connect.textContent = "Connected";
+        }
+        const liveState = card.querySelector<HTMLElement>(".monitor-live-state");
+        if (liveState) {
+          liveState.classList.add("is-live");
+          liveState.innerHTML = "<i></i>Live view ready";
+        }
+      } catch (error) {
+        showCardError(target, camera.id, error);
+      }
+    }));
+    startLiveStatusPolling(target, cameras);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Live monitoring could not be loaded.";
     target.innerHTML = `<div class="error-panel"><strong>Unable to load live monitoring</strong><p>${escapeHtml(message)}</p><button class="button button-secondary" data-retry type="button">Try again</button></div>`;
@@ -420,11 +471,16 @@ async function waitForPlaylist(cameraId: string): Promise<boolean> {
 }
 
 async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Promise<void> {
+  disconnectPlayer(cameraId);
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
   const playlistUrl = `/api/cameras/${encodeURIComponent(cameraId)}/live/playlist.m3u8`;
 
   if (video.canPlayType("application/vnd.apple.mpegurl")) {
     video.src = playlistUrl;
     await video.play().catch(() => undefined);
+    attachedCameraIds.add(cameraId);
     return;
   }
 
@@ -441,6 +497,7 @@ async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Prom
     backBufferLength: 15
   });
   players.set(cameraId, player);
+  attachedCameraIds.add(cameraId);
   player.loadSource(playlistUrl);
   player.attachMedia(video);
   player.on(Hls.Events.ERROR, () => {
@@ -454,6 +511,88 @@ async function attachLivePlayer(cameraId: string, video: HTMLVideoElement): Prom
 function disconnectPlayer(cameraId: string): void {
   players.get(cameraId)?.destroy();
   players.delete(cameraId);
+  attachedCameraIds.delete(cameraId);
+}
+
+function startLiveStatusPolling(target: HTMLElement, cameras: CameraItem[]): void {
+  if (statusPollTimer !== undefined) window.clearInterval(statusPollTimer);
+  let requestInProgress = false;
+
+  statusPollTimer = window.setInterval(async () => {
+    if (!target.querySelector(".monitoring-grid")) {
+      disconnectMonitoringObservers();
+      return;
+    }
+    if (requestInProgress) return;
+    requestInProgress = true;
+
+    try {
+      await Promise.all(cameras.map(async (camera) => {
+        const status = await apiRequest<LiveStatus>(
+          `/api/cameras/${encodeURIComponent(camera.id)}/live/status`
+        );
+        const card = target.querySelector<HTMLElement>(`[data-monitor-card="${camera.id}"]`);
+        const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
+        if (!card || !video) return;
+
+        const connect = card.querySelector<HTMLButtonElement>("[data-connect]");
+        const disconnect = card.querySelector<HTMLButtonElement>("[data-disconnect]");
+        const stop = card.querySelector<HTMLButtonElement>("[data-stop]");
+        const liveState = card.querySelector<HTMLElement>(".monitor-live-state");
+        const placeholder = card.querySelector<HTMLElement>(".monitor-placeholder");
+
+        if (!status.is_live) {
+          if (attachedCameraIds.has(camera.id)) {
+            disconnectPlayer(camera.id);
+            video.pause();
+            video.removeAttribute("src");
+            video.load();
+            video.hidden = true;
+          }
+          if (disconnect) disconnect.hidden = true;
+          if (connect) {
+            connect.disabled = !camera.is_active;
+            connect.textContent = "Start live";
+          }
+          if (stop) stop.disabled = true;
+          if (liveState) {
+            liveState.classList.remove("is-live");
+            liveState.innerHTML = "<i></i>Not streaming";
+          }
+          if (placeholder) {
+            placeholder.innerHTML = "<strong>Waiting for camera connection</strong><span>Live view will appear when the camera is online.</span>";
+            placeholder.hidden = false;
+          }
+          return;
+        }
+
+        if (stop) stop.disabled = false;
+        if (liveState) {
+          liveState.classList.add("is-live");
+          liveState.innerHTML = "<i></i>Live view active";
+        }
+
+        if (!status.playlist_ready || hiddenCameraIds.has(camera.id) || attachedCameraIds.has(camera.id)) return;
+
+        try {
+          await attachLivePlayer(camera.id, video);
+          video.hidden = false;
+          placeholder?.setAttribute("hidden", "");
+          if (disconnect) disconnect.hidden = false;
+          if (connect) {
+            connect.disabled = false;
+            connect.textContent = "Connected";
+          }
+        } catch (error) {
+          showCardError(target, camera.id, error);
+        }
+      }));
+    } catch {
+      return;
+    } finally {
+      requestInProgress = false;
+    }
+  }, 5000);
 }
 
 function showCardError(target: HTMLElement, cameraId: string, error: unknown): void {

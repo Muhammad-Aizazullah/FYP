@@ -38,7 +38,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
         <div><span class="eyebrow">EVENT REVIEW</span><h1>Incidents</h1><p class="page-description">Review events reported by EyeSecure and the cameras they affect.</p></div>
         <button class="button button-secondary" data-refresh type="button">Refresh</button>
       </div>
-      <div class="workspace-notice incident-roadmap-note">Automated incident generation currently covers low-storage recording events. AI-based incidents such as restricted-area entry or unusual activity will appear here after the detection pipeline and temporal rule engine are connected.</div>
+      <div class="workspace-notice incident-roadmap-note">More types of camera activity will appear here as they become available.</div>
       <section class="panel incident-list-panel">
         <div class="incident-toolbar">
           <div><span class="eyebrow">NEEDS ATTENTION</span><h2>Open incidents</h2></div>

@@ -9,7 +9,7 @@ STORAGE_POLICY_KEY = "storage_policy"
 def get_storage_policy(
     db: Session | None = None,
     settings_override=None,
-) -> dict[str, int]:
+) -> dict[str, int | float]:
     settings = settings_override or get_settings()
     policy = {
         "maximum_gb": settings.max_storage_gb,
@@ -21,8 +21,9 @@ def get_storage_policy(
         stored = db.get(SystemSetting, STORAGE_POLICY_KEY)
         if stored is not None and isinstance(stored.value, dict):
             policy.update({
-                key: int(stored.value.get(key, value))
-                for key, value in policy.items()
+                "maximum_gb": float(stored.value.get("maximum_gb", policy["maximum_gb"])),
+                "reserve_gb": float(stored.value.get("reserve_gb", policy["reserve_gb"])),
+                "retention_days": int(stored.value.get("retention_days", policy["retention_days"])),
             })
         return policy
 
@@ -32,8 +33,9 @@ def get_storage_policy(
         stored = session.get(SystemSetting, STORAGE_POLICY_KEY)
         if stored is not None and isinstance(stored.value, dict):
             policy.update({
-                key: int(stored.value.get(key, value))
-                for key, value in policy.items()
+                "maximum_gb": float(stored.value.get("maximum_gb", policy["maximum_gb"])),
+                "reserve_gb": float(stored.value.get("reserve_gb", policy["reserve_gb"])),
+                "retention_days": int(stored.value.get("retention_days", policy["retention_days"])),
             })
 
     return policy

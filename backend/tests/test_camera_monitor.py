@@ -22,8 +22,11 @@ def create_camera(test_environment):
         return camera.id
 
 
-def test_camera_monitor_marks_camera_online(test_environment):
+def test_camera_monitor_marks_camera_online(test_environment, monkeypatch):
     camera_id = create_camera(test_environment)
+
+    monkeypatch.setattr(camera_monitor_module.recording_manager, "is_recording", lambda _id: True)
+    monkeypatch.setattr(camera_monitor_module.live_stream_manager, "is_live", lambda _id: True)
 
     monitor = CameraMonitor(
         session_factory=test_environment["session_factory"],
@@ -110,3 +113,76 @@ def test_camera_monitor_does_not_restore_deleted_camera_state(
     monitor.check_once()
 
     assert monitor.get_status(camera_id)["status"] == "unknown"
+
+
+
+def test_camera_monitor_starts_recording_and_live_view_for_online_camera(
+    test_environment,
+    monkeypatch,
+):
+    camera_id = create_camera(test_environment)
+    started = []
+
+    monkeypatch.setattr(
+        camera_monitor_module.recording_manager,
+        "is_recording",
+        lambda _camera_id: False,
+    )
+    monkeypatch.setattr(
+        camera_monitor_module.recording_manager,
+        "start",
+        lambda camera: started.append(("recording", camera.id)),
+    )
+    monkeypatch.setattr(
+        camera_monitor_module.live_stream_manager,
+        "is_live",
+        lambda _camera_id: False,
+    )
+    monkeypatch.setattr(
+        camera_monitor_module.live_stream_manager,
+        "start",
+        lambda camera: started.append(("live", camera.id)),
+    )
+
+    monitor = CameraMonitor(
+        session_factory=test_environment["session_factory"],
+        probe=lambda _url: {
+            "available": True,
+            "streams": [{"codec_type": "video"}],
+        },
+    )
+    monitor.check_once()
+
+    assert ("recording", camera_id) in started
+    assert ("live", camera_id) in started
+    assert monitor.get_status(camera_id)["status"] == "online"
+
+
+def test_camera_monitor_respects_manual_auto_start_pause(
+    test_environment,
+    monkeypatch,
+):
+    camera_id = create_camera(test_environment)
+    started = []
+    monkeypatch.setattr(camera_monitor_module.recording_manager, "is_recording", lambda _id: False)
+    monkeypatch.setattr(
+        camera_monitor_module.recording_manager,
+        "start",
+        lambda camera: started.append("recording"),
+    )
+    monkeypatch.setattr(camera_monitor_module.live_stream_manager, "is_live", lambda _id: False)
+    monkeypatch.setattr(
+        camera_monitor_module.live_stream_manager,
+        "start",
+        lambda camera: started.append("live"),
+    )
+
+    monitor = CameraMonitor(
+        session_factory=test_environment["session_factory"],
+        probe=lambda _url: {"available": True, "streams": [{"codec_type": "video"}]},
+    )
+    monitor.suppress_auto_start(camera_id, "recording")
+    monitor.suppress_auto_start(camera_id, "live")
+    monitor.check_once()
+
+    assert started == []

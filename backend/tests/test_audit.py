@@ -80,6 +80,37 @@ def test_audit_search_and_pagination(test_environment):
     assert response.json()["items"][0]["action"] == "notifications.READ_ALL"
 
 
+def test_friendly_camera_search_matches_camera_creation(test_environment):
+    from app.models.audit import AuditLog
+
+    with test_environment["session_factory"]() as db:
+        user = test_environment["users"]["admin"]
+        db.add(
+            AuditLog(
+                actor_id=user.id,
+                actor_name=user.full_name,
+                actor_email=user.email,
+                actor_role=user.role,
+                action="cameras.CREATE",
+                resource_type="cameras",
+                method="POST",
+                path="/api/cameras",
+                status_code=201,
+                ip_address="127.0.0.1",
+                user_agent="test",
+            )
+        )
+        db.commit()
+
+    client = test_environment["client"]
+    login(client, "mainadmin@example.com")
+    response = client.get("/api/audit-logs", params={"q": "camera added"})
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0]["action"] == "cameras.CREATE"
+
+
 def test_successful_login_is_recorded(test_environment):
     client = test_environment["client"]
     login(client, "mainadmin@example.com")

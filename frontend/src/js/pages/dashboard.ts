@@ -47,7 +47,7 @@ interface DashboardSummary {
 }
 
 export async function renderDashboard(target: HTMLElement): Promise<void> {
-  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading live system data</span></div>';
+  target.innerHTML = '<div class="loading-state"><span class="loading-spinner"></span><span>Loading your overview</span></div>';
 
   try {
     const data = await apiRequest<DashboardSummary>("/api/dashboard/summary");
@@ -59,7 +59,7 @@ export async function renderDashboard(target: HTMLElement): Promise<void> {
     const message = error instanceof Error ? error.message : "Dashboard data could not be loaded.";
     target.innerHTML = `
       <div class="page-heading">
-        <div><span class="eyebrow">SYSTEM OVERVIEW</span><h1>Dashboard</h1></div>
+        <div><span class="eyebrow">OVERVIEW</span><h1>Dashboard</h1></div>
       </div>
       <div class="error-panel"><strong>Unable to load dashboard</strong><p>${escapeHtml(message)}</p><button class="button button-secondary" data-refresh type="button">Try again</button></div>
     `;
@@ -76,7 +76,7 @@ function renderSummary(data: DashboardSummary): string {
   return `
     <div class="page-heading">
       <div>
-        <span class="eyebrow">SYSTEM OVERVIEW</span>
+        <span class="eyebrow">OVERVIEW</span>
         <h1>Dashboard</h1>
         <p class="page-description">A live view of your camera network and investigation activity.</p>
       </div>
@@ -85,6 +85,16 @@ function renderSummary(data: DashboardSummary): string {
         Refresh data
       </button>
     </div>
+
+    <section class="panel dashboard-shortcuts">
+      <div class="panel-heading"><div><span class="eyebrow">SHORTCUTS</span><h2>Quick access</h2></div></div>
+      <div class="dashboard-shortcut-grid">
+        <a href="#monitoring"><strong>Live monitoring</strong><span>View camera feeds</span></a>
+        <a href="#recordings"><strong>Recordings</strong><span>Find and review saved footage</span></a>
+        <a href="#incidents"><strong>Incidents</strong><span>Review important activity</span></a>
+        <a href="#storage"><strong>Storage</strong><span>Manage recording space</span></a>
+      </div>
+    </section>
 
     <div class="summary-grid">
       <article class="metric-card">
@@ -173,17 +183,7 @@ function renderSummary(data: DashboardSummary): string {
       </section>
     </div>
 
-    <section class="panel dashboard-shortcuts">
-      <div class="panel-heading"><div><span class="eyebrow">WORKSPACE</span><h2>Quick access</h2></div></div>
-      <div class="dashboard-shortcut-grid">
-        <a href="#monitoring"><strong>Live monitoring</strong><span>View accessible camera feeds</span></a>
-        <a href="#recordings"><strong>Recording archive</strong><span>Search and review stored footage</span></a>
-        <a href="#incidents"><strong>Active incidents</strong><span>Review current system events</span></a>
-        <a href="#storage"><strong>Storage management</strong><span>Review capacity and retention</span></a>
-      </div>
-    </section>
-
-    <div class="dashboard-footer"><span>Data refreshed ${escapeHtml(updatedAt)}</span><span>Values are sourced from the EyeSecure backend.</span></div>
+    <div class="dashboard-footer"><span>Data refreshed ${escapeHtml(updatedAt)}</span><span>Your workspace is up to date.</span></div>
   `;
 }
 

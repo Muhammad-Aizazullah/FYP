@@ -57,7 +57,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
             `).join("")}
           </nav>
           <div class="sidebar-bottom">
-            <div class="sidebar-section-label">SYSTEM</div>
+            <div class="sidebar-section-label">ADMINISTRATION</div>
             ${user.role !== "security_operator" ? `<a class="nav-item" data-page="activity-logs" href="#activity-logs"><span class="nav-icon">${icon("activity")}</span><span>Activity logs</span></a><a class="nav-item" data-page="settings" href="#settings"><span class="nav-icon">${icon("settings")}</span><span>Settings</span></a>` : ""}
           </div>
         </div>
@@ -122,7 +122,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
     themeButton.setAttribute("aria-label", selected === "dark" ? "Switch to light theme" : "Switch to dark theme");
     themeButton.title = selected === "dark" ? "Light theme" : "Dark theme";
     themeButton.innerHTML = selected === "dark"
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>';
     if (themeLabel) themeLabel.textContent = selected === "dark" ? "Dark" : "Light";
   };

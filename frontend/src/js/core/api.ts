@@ -61,9 +61,11 @@ export async function apiRequest<T>(
     const detail =
       data && typeof data.detail === "string"
         ? data.detail
-        : data && typeof data.message === "string"
-          ? data.message
-          : "The request could not be completed.";
+        : data && Array.isArray(data.detail)
+          ? data.detail.map((item: { msg?: string }) => item?.msg?.replace(/^Value error,\s*/i, "")).filter(Boolean).join(" ")
+          : data && typeof data.message === "string"
+            ? data.message
+            : "The request could not be completed.";
     throw new ApiError(detail, response.status);
   }
 
