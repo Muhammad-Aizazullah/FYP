@@ -44,7 +44,7 @@ export function renderApplicationShell(root: HTMLElement, user: AuthUser, onLogo
       <div class="sidebar-overlay" data-sidebar-overlay aria-hidden="true"></div>
       <aside class="sidebar" id="app-sidebar" aria-label="Application navigation">
         <a class="brand" href="#overview" aria-label="EyeSecure dashboard">
-          <img class="brand-logo" data-brand-logo src="/assets/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
+          <img class="brand-logo" data-brand-logo src="/images/logo.png" alt="" /><span class="brand-mark" data-brand-fallback hidden><span></span><span></span><span></span></span>
           <span class="brand-name">EyeSecure</span>
         </a>
         <div class="sidebar-scroll">
