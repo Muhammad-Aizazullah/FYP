@@ -1,3 +1,4 @@
+import { installPasswordRequirements, passwordRequirementsMarkup } from "../components/password-strength";
 import {
   acceptInvitation,
   confirmPasswordReset,
@@ -129,7 +130,8 @@ export function renderResetPassword(root: HTMLElement, token: string): void {
         </div>
         <form id="reset-form" class="auth-form">
           <label for="new-password">New password</label>
-          <input id="new-password" name="new-password" type="password" autocomplete="new-password" required />
+          <input id="new-password" name="new-password" type="password" autocomplete="new-password" required aria-describedby="password-requirements" />
+          ${passwordRequirementsMarkup()}
           <label for="confirm-password">Confirm new password</label>
           <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required />
           <div class="auth-message" id="auth-message" role="alert"></div>
@@ -140,7 +142,13 @@ export function renderResetPassword(root: HTMLElement, token: string): void {
     </main>
   `;
 
-  root.querySelector<HTMLFormElement>("#reset-form")?.addEventListener("submit", async (event) => {
+  const resetForm = root.querySelector<HTMLFormElement>("#reset-form");
+  const resetPasswordInput = root.querySelector<HTMLInputElement>("#new-password");
+  const resetMessage = root.querySelector<HTMLElement>("#auth-message");
+  const validateResetPassword = resetPasswordInput ? installPasswordRequirements(root, resetPasswordInput) : () => false;
+  resetPasswordInput?.addEventListener("input", () => { resetMessage?.classList.remove("message-error"); if (resetMessage) resetMessage.textContent = ""; });
+
+  resetForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const data = new FormData(form);
@@ -150,8 +158,16 @@ export function renderResetPassword(root: HTMLElement, token: string): void {
     const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
     if (!message || !button) return;
 
+    if (!validateResetPassword()) {
+      message.textContent = "Please meet every password requirement before continuing.";
+      message.classList.add("message-error");
+      message.classList.remove("message-success");
+      return;
+    }
     if (password !== confirmation) {
       message.textContent = "The passwords do not match.";
+      message.classList.add("message-error");
+      message.classList.remove("message-success");
       return;
     }
 
@@ -187,7 +203,8 @@ export function renderAcceptInvitation(root: HTMLElement, token: string): void {
         </div>
         <form id="accept-invitation-form" class="auth-form">
           <label for="new-password">Create password</label>
-          <input id="new-password" name="new-password" type="password" autocomplete="new-password" required />
+          <input id="new-password" name="new-password" type="password" autocomplete="new-password" required aria-describedby="password-requirements" />
+          ${passwordRequirementsMarkup()}
           <label for="confirm-password">Confirm password</label>
           <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required />
           <div class="auth-message" id="auth-message" role="alert"></div>
@@ -198,7 +215,13 @@ export function renderAcceptInvitation(root: HTMLElement, token: string): void {
     </main>
   `;
 
-  root.querySelector<HTMLFormElement>("#accept-invitation-form")?.addEventListener("submit", async (event) => {
+  const invitationForm = root.querySelector<HTMLFormElement>("#accept-invitation-form");
+  const invitationPasswordInput = root.querySelector<HTMLInputElement>("#new-password");
+  const invitationMessage = root.querySelector<HTMLElement>("#auth-message");
+  const validateInvitationPassword = invitationPasswordInput ? installPasswordRequirements(root, invitationPasswordInput) : () => false;
+  invitationPasswordInput?.addEventListener("input", () => { invitationMessage?.classList.remove("message-error"); if (invitationMessage) invitationMessage.textContent = ""; });
+
+  invitationForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget as HTMLFormElement;
     const data = new FormData(form);
@@ -208,8 +231,16 @@ export function renderAcceptInvitation(root: HTMLElement, token: string): void {
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (!message || !button) return;
 
+    if (!validateInvitationPassword()) {
+      message.textContent = "Please meet every password requirement before continuing.";
+      message.classList.add("message-error");
+      message.classList.remove("message-success");
+      return;
+    }
     if (password !== confirmation) {
       message.textContent = "The passwords do not match.";
+      message.classList.add("message-error");
+      message.classList.remove("message-success");
       return;
     }
 
