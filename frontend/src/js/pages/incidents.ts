@@ -48,8 +48,10 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
           <div><span class="eyebrow">INCIDENT HISTORY</span><h2>${statusFilter === "solved" ? "Solved incidents" : statusFilter === "all" ? "All incidents" : "Open incidents"}</h2></div>
           <span class="panel-meta">${visibleItems.length} shown</span>
         </div>
-        <div class="incident-status-tabs" role="group" aria-label="Incident status"><button class="incident-status-tab ${statusFilter === "active" ? "is-active" : ""}" data-status="active" type="button">Open <span>${activeCount}</span></button><button class="incident-status-tab ${statusFilter === "solved" ? "is-active" : ""}" data-status="solved" type="button">Solved <span>${solvedCount}</span></button><button class="incident-status-tab ${statusFilter === "all" ? "is-active" : ""}" data-status="all" type="button">All <span>${data.items.length}</span></button></div>
-        <div class="incident-search"><input id="incident-search" type="search" placeholder="Search by camera or event" aria-label="Search incidents" /></div>
+        <div class="incident-controls">
+          <div class="incident-status-tabs" role="group" aria-label="Incident status"><button class="incident-status-tab ${statusFilter === "active" ? "is-active" : ""}" data-status="active" type="button">Open <span>${activeCount}</span></button><button class="incident-status-tab ${statusFilter === "solved" ? "is-active" : ""}" data-status="solved" type="button">Solved <span>${solvedCount}</span></button><button class="incident-status-tab ${statusFilter === "all" ? "is-active" : ""}" data-status="all" type="button">All <span>${data.items.length}</span></button></div>
+          <div class="incident-search"><input id="incident-search" type="search" placeholder="Search by camera or event" aria-label="Search incidents" /></div>
+        </div>
         <form class="incident-filters" id="incident-filters">
           <label>Camera
             <select name="camera_id">
@@ -70,7 +72,7 @@ export async function renderIncidents(target: HTMLElement): Promise<void> {
             </div>
             <span class="incident-status incident-status-${escapeHtml(item.status)}">${item.status === "resolved" ? "Solved" : "Open"}</span>
           </article>
-        `).join("") : '`<div class="empty-state">${statusFilter === "solved" ? "No solved incidents yet." : statusFilter === "active" ? "No open incidents." : "No incident records are available yet."}</div>`'}
+        `).join("") : `<div class="empty-state">${statusFilter === "solved" ? "No solved incidents yet." : statusFilter === "active" ? "No open incidents." : "No incident records are available yet."}</div>`}
       </section>
     `;
 
