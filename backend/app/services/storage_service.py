@@ -19,8 +19,8 @@ def get_storage_status(db=None) -> dict:
     root = get_storage_path()
     root.mkdir(parents=True, exist_ok=True)
 
-    maximum_bytes = policy["maximum_gb"] * GIGABYTE
-    reserve_bytes = policy["reserve_gb"] * GIGABYTE
+    maximum_bytes = int(policy["maximum_gb"] * GIGABYTE)
+    reserve_bytes = int(policy["reserve_gb"] * GIGABYTE)
 
     used_bytes = sum(
         item.stat().st_size for item in root.rglob("*") if item.is_file() and not item.is_symlink()

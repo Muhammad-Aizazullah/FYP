@@ -2,8 +2,8 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class StoragePolicyUpdate(BaseModel):
-    maximum_gb: int = Field(ge=1, le=10240)
-    reserve_gb: int = Field(ge=0, le=10239)
+    maximum_gb: float = Field(gt=0, le=10240)
+    reserve_gb: float = Field(ge=0, le=10239.999)
     retention_days: int = Field(ge=1, le=14)
 
     @model_validator(mode="after")
