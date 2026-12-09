@@ -1,4 +1,5 @@
 import { apiRequest } from "../core/api";
+import { showToast } from "../core/toast";
 
 interface NotificationItem {
   id: string;
@@ -92,10 +93,12 @@ export async function renderNotifications(target: HTMLElement): Promise<void> {
       button.disabled = true;
       try {
         await apiRequest("/api/notifications/read-all", { method: "POST" });
+        showToast("All notifications marked as read.", "success");
         target.dataset.offset = "0";
         await renderNotifications(target);
       } catch (error) {
         button.disabled = false;
+        showToast(error instanceof Error ? error.message : "The notification could not be updated.", "error");
         showPageError(target, error);
       }
     });
@@ -106,6 +109,7 @@ export async function renderNotifications(target: HTMLElement): Promise<void> {
         button.disabled = true;
         try {
           await apiRequest(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "PATCH" });
+          showToast("Notification marked as read.", "success");
           await renderNotifications(target);
         } catch (error) {
           button.disabled = false;
