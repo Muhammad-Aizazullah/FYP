@@ -1,50 +1,50 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap");
 :root {
-  font-family: "Inter", "Segoe UI", sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
   color-scheme: dark;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --bg: #0b0e10;
-  --surface: #121719;
-  --surface-raised: #192124;
-  --surface-hover: #222d30;
-  --surface-inset: #080b0d;
-  --border: #344044;
-  --border-soft: #252f32;
-  --text: #f3f6f5;
-  --muted: #9aa8a7;
-  --muted-strong: #cbd4d2;
-  --accent: #49c7b2;
-  --accent-hover: #65d7c3;
-  --accent-soft: rgba(73, 199, 178, 0.13);
-  --blue: #8bb9d6;
-  --amber: #e6b86c;
-  --red: #ee8585;
-  --green: #62c99d;
-  --radius: 8px;
-  --shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
+  --bg: #000000;
+  --surface: #111111;
+  --surface-raised: #161616;
+  --surface-hover: #1A1A1A;
+  --surface-inset: #0A0A0A;
+  --border: #333333;
+  --border-soft: #2A2A2A;
+  --text: #FFFFFF;
+  --muted: #A3A3A3;
+  --muted-strong: #D4D4D4;
+  --accent: #FFFFFF;
+  --accent-hover: #E5E5E5;
+  --accent-soft: rgba(255, 255, 255, 0.09);
+  --blue: #D4D4D4;
+  --amber: #E5E5E5;
+  --red: #D4D4D4;
+  --green: #E5E5E5;
+  --radius: 6px;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
   --sidebar-width: 252px;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f3f6f6;
-  --surface: #ffffff;
-  --surface-raised: #f7f9f9;
-  --surface-hover: #eaf1f0;
-  --surface-inset: #e9eeee;
-  --border: #ccd8d6;
-  --border-soft: #e0e8e6;
-  --text: #172321;
-  --muted: #667875;
-  --muted-strong: #40534f;
-  --accent: #087f70;
-  --accent-hover: #066b5f;
-  --accent-soft: rgba(8, 127, 112, 0.10);
-  --blue: #356f91;
-  --amber: #93631f;
-  --red: #b13e49;
-  --green: #237b58;
-  --shadow: 0 18px 46px rgba(25, 55, 49, 0.10);
+  --bg: #F5F5F5;
+  --surface: #FFFFFF;
+  --surface-raised: #FAFAFA;
+  --surface-hover: #EBEBEB;
+  --surface-inset: #FAFAFA;
+  --border: #C4C4C4;
+  --border-soft: #D4D4D4;
+  --text: #111111;
+  --muted: #525252;
+  --muted-strong: #333333;
+  --accent: #111111;
+  --accent-hover: #000000;
+  --accent-soft: rgba(17, 17, 17, 0.08);
+  --blue: #525252;
+  --amber: #333333;
+  --red: #333333;
+  --green: #1F1F1F;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
 }
 * { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; background: var(--bg); }
@@ -52,5 +52,5 @@ body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--bg); co
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
-::selection { color: var(--text); background: var(--accent-soft); }
+::selection { color: var(--bg); background: var(--muted-strong); }
 :root { scrollbar-color: var(--border) var(--bg); }
