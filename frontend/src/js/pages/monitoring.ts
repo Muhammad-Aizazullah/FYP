@@ -336,6 +336,33 @@ export async function renderMonitoring(
         }
       });
     });
+
+    await Promise.all(cameras.map(async (camera) => {
+      const status = liveStatuses.get(camera.id);
+      if (!status?.is_live) return;
+      const card = target.querySelector<HTMLElement>(`[data-monitor-card="${camera.id}"]`);
+      const video = card?.querySelector<HTMLVideoElement>(".monitor-video");
+      if (!card || !video) return;
+      try {
+        const ready = status.playlist_ready || await waitForPlaylist(camera.id);
+        if (!ready) return;
+        await attachLivePlayer(camera.id, video);
+        video.hidden = false;
+        card.querySelector<HTMLElement>(".monitor-placeholder")?.setAttribute("hidden", "");
+        const connect = card.querySelector<HTMLButtonElement>("[data-connect]");
+        if (connect) {
+          connect.disabled = false;
+          connect.textContent = "Connected";
+        }
+        const liveState = card.querySelector<HTMLElement>(".monitor-live-state");
+        if (liveState) {
+          liveState.classList.add("is-live");
+          liveState.innerHTML = "<i></i>Live view ready";
+        }
+      } catch (error) {
+        showCardError(target, camera.id, error);
+      }
+    }));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Live monitoring could not be loaded.";
     target.innerHTML = `<div class="error-panel"><strong>Unable to load live monitoring</strong><p>${escapeHtml(message)}</p><button class="button button-secondary" data-retry type="button">Try again</button></div>`;
