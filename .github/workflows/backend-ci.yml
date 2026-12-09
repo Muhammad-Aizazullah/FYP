@@ -5,9 +5,11 @@ on:
     branches:
       - master
       - "backend/**"
+      - "feature/**"
   pull_request:
     branches:
       - master
+      - "feature/**"
   workflow_dispatch:
 
 jobs:
