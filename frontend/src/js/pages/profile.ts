@@ -36,7 +36,7 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
         <label>Current password<input type="password" name="current_password" autocomplete="current-password" required /></label>
         <label>New password<input id="new-password" type="password" name="new_password" autocomplete="new-password" required aria-describedby="password-requirements" /></label>
         <label>Confirm new password<input type="password" name="confirm_password" autocomplete="new-password" required /></label>
-        <div class="profile-password-guidance" id="password-requirements">
+        <div class="profile-password-guidance" id="password-requirements" hidden>
           <strong>Your new password must have:</strong>
           <ul class="password-requirements">
             ${passwordRules.map((rule, index) => `<li data-password-rule="${index}"><span aria-hidden="true">○</span>${rule.label}</li>`).join("")}
@@ -69,7 +69,10 @@ export function renderProfile(target: HTMLElement, user: AuthUser): void {
     return valid;
   };
 
+  newPasswordInput.addEventListener("focus", () => { target.querySelector<HTMLElement>("#password-requirements")?.removeAttribute("hidden"); });
+  newPasswordInput.addEventListener("blur", () => { if (!newPasswordInput.value) target.querySelector<HTMLElement>("#password-requirements")?.setAttribute("hidden", ""); });
   newPasswordInput.addEventListener("input", () => {
+    target.querySelector<HTMLElement>("#password-requirements")?.removeAttribute("hidden");
     updatePasswordRules();
     message.textContent = "";
     message.classList.remove("message-success", "message-error");
